@@ -10,7 +10,7 @@ from pathlib import Path
 import pexpect
 
 APP = "local_aandelen_dashboard"
-CONTAINER = "addon_" + APP
+CONTAINER = "app_" + APP
 SUPERVISOR_DATA = "/mnt/data/supervisor"
 
 
