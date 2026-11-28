@@ -85,6 +85,11 @@ def main(image, assets, version):
         wait_until(vm, "ha supervisor info >/dev/null 2>&1"
                    " && ha core info >/dev/null 2>&1")
 
+        supervisor = json.loads(run(vm, "ha supervisor info --raw-json"))["data"]
+        if supervisor.get("update_available"):
+            guest_command(vm, "ha supervisor update", timeout=420)
+        wait_until(vm, "ha store reload >/dev/null 2>&1")
+
         run(vm, "mkdir -p /tmp/home-invest-tests && mount -t ext4 -o ro /dev/vdb /tmp/home-invest-tests")
         stage(vm, "previous.tar.gz")
         run(vm, f"ha apps install {APP}", timeout=720)
