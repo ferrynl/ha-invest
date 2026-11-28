@@ -1,11 +1,8 @@
 """Run the app upgrade and rollback on a disposable Home Assistant OS VM."""
-import functools
-import http.server
 import json
 import re
 import shlex
 import sys
-import threading
 import time
 import uuid
 from pathlib import Path
@@ -43,10 +40,9 @@ def wait_until(vm, command, timeout=420):
     raise RuntimeError(f"Guest did not become ready: {command}")
 
 
-def stage(vm, port, archive):
-    run(vm, f"wget -q -O /tmp/home-invest.tar.gz http://10.0.2.2:{port}/{archive}"
-        f" && rm -rf {SOURCE} && mkdir -p {SOURCE}"
-        f" && tar -xzf /tmp/home-invest.tar.gz -C {SOURCE} --strip-components=1")
+def stage(vm, archive):
+    run(vm, f"rm -rf {SOURCE} && mkdir -p {SOURCE}"
+        f" && tar -xzf /tmp/home-invest-tests/{archive} -C {SOURCE} --strip-components=1")
     run(vm, "ha store reload")
 
 
@@ -72,54 +68,47 @@ def add_purchase(vm, symbol):
 
 
 def main(image, assets, version):
-    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=assets)
-    with http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
-        thread = threading.Thread(target=server.serve_forever, daemon=True)
-        thread.start()
-        port = server.server_port
-        args = [
-            "-machine", "pc", "-accel", "kvm", "-cpu", "host", "-smp", "2",
-            "-m", "4096", "-bios", "/usr/share/ovmf/OVMF.fd",
-            "-drive", f"file={image},format=qcow2,if=virtio",
-            "-nic", "user,model=virtio-net-pci", "-display", "none",
-            "-serial", "stdio", "-monitor", "none",
-        ]
-        try:
-            with pexpect.spawn("qemu-system-x86_64", args, encoding="utf-8",
-                               codec_errors="replace", dimensions=(40, 200)) as vm:
-                vm.logfile_read = sys.stdout
-                vm.expect("homeassistant login:", timeout=300)
-                vm.sendline("root")
-                vm.expect(r"# ", timeout=90)
-                wait_until(vm, "ha supervisor info >/dev/null 2>&1"
-                           " && ha core info >/dev/null 2>&1")
+    args = [
+        "-machine", "pc", "-accel", "kvm", "-cpu", "host", "-smp", "2",
+        "-m", "4096", "-bios", "/usr/share/ovmf/OVMF.fd",
+        "-drive", f"file={image},format=qcow2,if=virtio",
+        "-drive", f"file={assets},format=raw,if=virtio,readonly=on",
+        "-nic", "user,model=virtio-net-pci", "-display", "none",
+        "-serial", "stdio", "-monitor", "none",
+    ]
+    with pexpect.spawn("qemu-system-x86_64", args, encoding="utf-8",
+                       codec_errors="replace", dimensions=(40, 200)) as vm:
+        vm.logfile_read = sys.stdout
+        vm.expect("homeassistant login:", timeout=300)
+        vm.sendline("root")
+        vm.expect(r"# ", timeout=90)
+        wait_until(vm, "ha supervisor info >/dev/null 2>&1"
+                   " && ha core info >/dev/null 2>&1")
 
-                stage(vm, port, "previous.tar.gz")
-                run(vm, f"ha apps install {APP}", timeout=720)
-                run(vm, f"ha apps start {APP}")
-                check_app(vm, "0.70.49", [])
-                add_purchase(vm, "HATEST.AS")
-                check_app(vm, "0.70.49", ["HATEST.AS"])
-                backup = run(vm, f"ha backups new --name before-upgrade --app {APP} --raw-json")
-                slug = json.loads(backup)["data"]["slug"]
-                if not re.fullmatch(r"[0-9a-f]{8}", slug):
-                    raise ValueError("Supervisor did not return a valid backup slug")
+        run(vm, "mkdir -p /tmp/home-invest-tests && mount -t ext4 -o ro /dev/vdb /tmp/home-invest-tests")
+        stage(vm, "previous.tar.gz")
+        run(vm, f"ha apps install {APP}", timeout=720)
+        run(vm, f"ha apps start {APP}")
+        check_app(vm, "0.70.49", [])
+        add_purchase(vm, "HATEST.AS")
+        check_app(vm, "0.70.49", ["HATEST.AS"])
+        backup = run(vm, f"ha backups new --name before-upgrade --app {APP} --raw-json")
+        slug = json.loads(backup)["data"]["slug"]
+        if not re.fullmatch(r"[0-9a-f]{8}", slug):
+            raise ValueError("Supervisor did not return a valid backup slug")
 
-                stage(vm, port, "candidate.tar.gz")
-                run(vm, f"ha apps update {APP}", timeout=720)
-                check_app(vm, version, ["HATEST.AS"])
-                add_purchase(vm, "HATEST2.AS")
+        stage(vm, "candidate.tar.gz")
+        run(vm, f"ha apps update {APP}", timeout=720)
+        check_app(vm, version, ["HATEST.AS"])
+        add_purchase(vm, "HATEST2.AS")
 
-                stage(vm, port, "previous.tar.gz")
-                run(vm, f"ha backups restore {slug} --homeassistant=false --app {APP}",
-                    timeout=720)
-                wait_until(vm, f"docker inspect -f '{{{{.State.Running}}}}' {CONTAINER}"
-                           f" 2>/dev/null | grep -qx true || ha apps start {APP}")
-                check_app(vm, "0.70.49", ["HATEST.AS"])
-                print("Supervisor installation, upgrade, backup restore and rollback passed.")
-        finally:
-            server.shutdown()
-            thread.join()
+        stage(vm, "previous.tar.gz")
+        run(vm, f"ha backups restore {slug} --homeassistant=false --app {APP}",
+            timeout=720)
+        wait_until(vm, f"docker inspect -f '{{{{.State.Running}}}}' {CONTAINER}"
+                   f" 2>/dev/null | grep -qx true || ha apps start {APP}")
+        check_app(vm, "0.70.49", ["HATEST.AS"])
+        print("Supervisor installation, upgrade, backup restore and rollback passed.")
 
 
 if __name__ == "__main__":
