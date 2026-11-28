@@ -58,11 +58,12 @@ def check_app(vm, version, symbols):
     wait_until(vm, f"docker exec {CONTAINER} python -c "
                "\"from urllib.request import urlopen; "
                "assert urlopen('http://127.0.0.1:8099/', timeout=5).status == 200\"")
-    in_app(vm, f"from version import APP_VERSION; from storage import Store; "
+    in_app(vm, f"import sqlite3; from version import APP_VERSION; from storage import Store; "
            f"assert APP_VERSION == {version!r}, APP_VERSION; "
            f"s = Store('/data'); "
            f"assert [p['symbol'] for p in s.state()['purchases']] == {symbols!r}; "
-           "assert s.connect().execute('PRAGMA integrity_check').fetchone()[0] == 'ok'")
+           "db = sqlite3.connect(s.path.as_uri() + '?mode=ro', uri=True); "
+           "assert db.execute('PRAGMA integrity_check').fetchone()[0] == 'ok'; db.close()")
 
 
 def add_purchase(vm, symbol):
