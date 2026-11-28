@@ -15,9 +15,60 @@ from cache import StateCache
 from web import make_handler
 
 
+def verify_core_views(page, origin):
+    page.goto(origin + "/#transacties?datum=2025-04-07")
+    search = page.locator("#transaction-search")
+    transaction_type = page.locator("#transaction-type")
+    account = page.locator("#account-filter")
+    holding = page.locator("#transaction-list").get_by_text("Mobile test holding")
+    expect(search).to_have_value("2025-04-07")
+    expect(holding).to_be_visible()
+
+    page.goto(origin + "/#transacties")
+    expect(holding).to_be_visible()
+    broker_id = account.locator("option").nth(1).get_attribute("value")
+    assert broker_id and broker_id != "all"
+    account.select_option(broker_id)
+    expect(holding).to_be_visible()
+    search.fill("2025-04-07")
+    transaction_type.select_option("BUY")
+    page.reload()
+    expect(account).to_have_value(broker_id, timeout=15000)
+    expect(search).to_have_value("2025-04-07")
+    expect(transaction_type).to_have_value("BUY")
+    expect(holding).to_be_visible()
+    for width in (390, 768, 1280):
+        page.set_viewport_size({"width": width, "height": 900})
+        assert page.evaluate("document.documentElement.scrollWidth") <= width
+        page.locator("#transaction-list button").click()
+        expect(page.locator("#transaction-editor")).to_be_visible()
+        page.locator("#transaction-close").click()
+        expect(page.locator("#transaction-editor")).to_be_hidden()
+
+    page.goto(origin + "/#rapporten-months")
+    year = page.locator("#report-year")
+    alternate_year = str(date.today().year + 1)
+    expect(year.locator(f'option[value="{alternate_year}"]')).to_have_count(1)
+    year.select_option(alternate_year)
+    page.reload()
+    expect(year).to_have_value(alternate_year, timeout=15000)
+    expect(account).to_have_value(broker_id)
+
+    page.goto(origin + "/#rapporten")
+    for width in (390, 768, 1280):
+        page.set_viewport_size({"width": width, "height": 900})
+        expect(page.locator("#report-metrics")).to_be_visible(timeout=15000)
+        assert page.evaluate("document.documentElement.scrollWidth") <= width
+    account.select_option("all")
+    expect(account).to_have_value("all")
+
+
 def main():
     with tempfile.TemporaryDirectory() as folder:
         store = Store(folder)
+        store.add({"symbol": "MOB.AS", "exchange": "AMSTERDAM", "currency": "EUR",
+                   "name": "Mobile test holding", "quantity": 2, "price": 10,
+                   "purchased_on": "2025-04-07"})
         auth = Auth(store)
         auth.enable("browseradmin", "Browser-test-password-2026")
         handler = make_handler(store, auth, StateCache(), {}, 900,
@@ -66,6 +117,7 @@ def main():
                 page.locator('a[data-route="transacties"]').click()
                 expect(page).to_have_url(origin + "/#transacties")
                 expect(page.locator('[data-page="transacties"]').first).to_be_visible()
+                verify_core_views(page, origin)
                 # Health Center: admin access, real health response and mobile layout.
                 print('Health Center browser: open dashboard', flush=True)
                 page.locator('a[data-route="health-center"]').click()
