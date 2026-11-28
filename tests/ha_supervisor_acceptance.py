@@ -31,6 +31,15 @@ def run(vm, command, timeout=300):
     return output
 
 
+def supervisor_data(vm, command):
+    output = run(vm, command + " --raw-json")
+    # Supervisor commands that wait for a job also print progress to the serial TTY.
+    response = json.loads(output.splitlines()[-1])
+    if response.get("result") != "ok":
+        raise RuntimeError(f"Supervisor command failed: {command}")
+    return response["data"]
+
+
 def wait_until(vm, command, timeout=420):
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
@@ -90,7 +99,7 @@ def main(image, assets, version):
         wait_until(vm, "ha supervisor info >/dev/null 2>&1"
                    " && ha core info >/dev/null 2>&1")
 
-        supervisor = json.loads(run(vm, "ha supervisor info --raw-json"))["data"]
+        supervisor = supervisor_data(vm, "ha supervisor info")
         if supervisor.get("update_available"):
             guest_command(vm, "ha supervisor update", timeout=420)
         wait_until(vm, "ha store reload >/dev/null 2>&1")
@@ -102,8 +111,8 @@ def main(image, assets, version):
         check_app(vm, "0.70.49", [])
         add_purchase(vm, "HATEST.AS")
         check_app(vm, "0.70.49", ["HATEST.AS"])
-        backup = run(vm, f"ha backups new --name before-upgrade --app {APP} --raw-json")
-        slug = json.loads(backup)["data"]["slug"]
+        backup = supervisor_data(vm, f"ha backups new --name before-upgrade --app {APP}")
+        slug = backup["slug"]
         if not re.fullmatch(r"[0-9a-f]{8}", slug):
             raise ValueError("Supervisor did not return a valid backup slug")
 
