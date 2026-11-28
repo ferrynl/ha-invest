@@ -1,0 +1,47 @@
+name: Home Assistant Supervisor acceptance
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/ha-supervisor-acceptance.yml'
+      - 'tests/ha_supervisor_acceptance.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  supervisor:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install QEMU and test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y qemu-system-x86 ovmf
+          sudo setfacl -m "u:$USER:rw" /dev/kvm
+          python -m pip install pexpect==4.9.0
+      - name: Download the official stable Home Assistant OS image
+        run: |
+          set -euo pipefail
+          url=$(curl -fsSL https://api.github.com/repos/home-assistant/operating-system/releases/latest |
+            jq -er '.assets[] | select(.name | test("^haos_ova-.*[.]qcow2[.]xz$")) | .browser_download_url')
+          curl -fSL --retry 3 "$url" -o "$RUNNER_TEMP/haos.qcow2.xz"
+          xz -d "$RUNNER_TEMP/haos.qcow2.xz"
+      - name: Test a Supervisor install, upgrade and rollback
+        run: |
+          set -euo pipefail
+          assets="$RUNNER_TEMP/home-invest-acceptance"
+          mkdir "$assets"
+          git archive --format=tar.gz -o "$assets/previous.tar.gz" v0.70.49 portfolio
+          tar -czf "$assets/candidate.tar.gz" portfolio
+          version=$(sed -n 's/^version: "\([^"]*\)"$/\1/p' portfolio/config.yaml)
+          test -n "$version"
+          python tests/ha_supervisor_acceptance.py "$RUNNER_TEMP/haos.qcow2" "$assets" "$version"
