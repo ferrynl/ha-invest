@@ -11,7 +11,7 @@ import pexpect
 
 APP = "local_aandelen_dashboard"
 CONTAINER = "addon_" + APP
-SOURCE = "/mnt/data/supervisor/addons/local/home-invest"
+SUPERVISOR_DATA = "/mnt/data/supervisor"
 
 
 def guest_command(vm, command, timeout=300):
@@ -41,8 +41,12 @@ def wait_until(vm, command, timeout=420):
 
 
 def stage(vm, archive):
-    run(vm, f"rm -rf {SOURCE} && mkdir -p {SOURCE}"
-        f" && tar -xzf /tmp/home-invest-tests/{archive} -C {SOURCE} --strip-components=1")
+    source = f"{SUPERVISOR_DATA}/apps/local/home-invest"
+    if guest_command(vm, f"test -d {SUPERVISOR_DATA}/apps/local")[0] != 0:
+        source = f"{SUPERVISOR_DATA}/addons/local/home-invest"
+    run(vm, f"rm -rf {source} && mkdir -p {source}"
+        f" && tar -xzf /tmp/home-invest-tests/{archive} -C {source} --strip-components=1"
+        f" && test -s {source}/config.yaml")
     run(vm, "ha store reload")
 
 
