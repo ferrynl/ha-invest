@@ -58,7 +58,20 @@ def verify_core_views(page, origin):
     for width in (390, 768, 1280):
         page.set_viewport_size({"width": width, "height": 900})
         expect(page.locator("#report-metrics")).to_be_visible(timeout=15000)
-        assert page.evaluate("document.documentElement.scrollWidth") <= width
+        overflow = page.evaluate("""() => {
+            const root = document.documentElement;
+            if (root.scrollWidth <= innerWidth) return null;
+            const visible = [...document.querySelectorAll('main *')]
+                .filter(element => {
+                    const rect = element.getBoundingClientRect();
+                    return rect.width > 0 && rect.right > innerWidth;
+                })
+                .slice(0, 12)
+                .map(element => [element.tagName, element.id, String(element.className),
+                    Math.round(element.getBoundingClientRect().right)]);
+            return {width: innerWidth, actual: root.scrollWidth, visible};
+        }""")
+        assert overflow is None, overflow
     account.select_option("all")
     expect(account).to_have_value("all")
 
