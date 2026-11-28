@@ -31,9 +31,10 @@ jobs:
       - name: Download the official stable Home Assistant OS image
         run: |
           set -euo pipefail
-          url=$(curl -fsSL https://api.github.com/repos/home-assistant/operating-system/releases/latest |
-            jq -er '.assets[] | select(.name | test("^haos_ova-.*[.]qcow2[.]xz$")) | .browser_download_url')
-          curl -fSL --retry 3 "$url" -o "$RUNNER_TEMP/haos.qcow2.xz"
+          version=$(curl -fsSL https://version.home-assistant.io/stable.json | jq -er '.hassos.ova')
+          [[ "$version" =~ ^[0-9]+[.][0-9]+$ ]]
+          curl -fSL --retry 3 "https://os-artifacts.home-assistant.io/$version/haos_ova-$version.qcow2.xz" \
+            -o "$RUNNER_TEMP/haos.qcow2.xz"
           xz -d "$RUNNER_TEMP/haos.qcow2.xz"
       - name: Test a Supervisor install, upgrade and rollback
         run: |
