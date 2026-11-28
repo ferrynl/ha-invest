@@ -45,4 +45,7 @@ jobs:
           tar -czf "$assets/candidate.tar.gz" portfolio
           version=$(sed -n 's/^version: "\([^"]*\)"$/\1/p' portfolio/config.yaml)
           test -n "$version"
-          python tests/ha_supervisor_acceptance.py "$RUNNER_TEMP/haos.qcow2" "$assets" "$version"
+          disk="$RUNNER_TEMP/home-invest-fixtures.img"
+          truncate -s 256M "$disk"
+          mkfs.ext4 -q -d "$assets" "$disk"
+          python tests/ha_supervisor_acceptance.py "$RUNNER_TEMP/haos.qcow2" "$disk" "$version"
