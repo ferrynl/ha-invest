@@ -21,8 +21,8 @@ def guest_command(vm, command, timeout=300):
     marker = uuid.uuid4().hex
     # Match a dedicated status line so the serial echo cannot end the command.
     vm.sendline(f"printf '\\n{marker}:begin\\n'; " + command + f"; printf '\\n{marker}:%s\\n' $?")
-    vm.expect(fr"\r?\n{marker}:begin\r?\n", timeout=30)
-    vm.expect(fr"\r?\n{marker}:(\d+)\r?\n", timeout=timeout)
+    vm.expect(fr"\r*\n{marker}:begin\r*\n", timeout=30)
+    vm.expect(fr"\r*\n{marker}:(\d+)\r*\n", timeout=timeout)
     output = vm.before.strip()
     return int(vm.match.group(1)), output
 
