@@ -69,7 +69,14 @@ def verify_core_views(page, origin):
                 .slice(0, 12)
                 .map(element => [element.tagName, element.id, String(element.className),
                     Math.round(element.getBoundingClientRect().right)]);
-            return {width: innerWidth, actual: root.scrollWidth, visible};
+            const intrinsic = [...document.querySelectorAll('main, main *')]
+                .filter(element => element.clientWidth > 0
+                    && element.scrollWidth > element.clientWidth
+                    && getComputedStyle(element).overflowX === 'visible')
+                .slice(0, 15)
+                .map(element => [element.tagName, element.id, String(element.className),
+                    element.clientWidth, element.scrollWidth]);
+            return {width: innerWidth, actual: root.scrollWidth, visible, intrinsic};
         }""")
         assert overflow is None, overflow
     account.select_option("all")
