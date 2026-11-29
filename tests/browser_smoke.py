@@ -167,6 +167,8 @@ def main():
                     {"day": f"{year}-01-01", "price": "110"},
                     {"day": f"{year}-02-01", "price": "99"},
                     {"day": f"{year}-04-01", "price": "110"},
+                    {"day": f"{year}-12-01", "price": "125"},
+                    {"day": f"{year + 1}-01-01", "price": "150"},
                 ]
                 page.route("**/api/instrument/company?*", lambda route: route.fulfill(json={}))
                 with patch("provider.fetch_monthly_prices", return_value=prices) as monthly:
@@ -174,10 +176,15 @@ def main():
                     heatmap = page.locator("#stock-monthly-table")
                     expect(heatmap).to_be_visible()
                     expect(heatmap.locator("tbody tr")).to_have_count(6)
-                    row = heatmap.locator("tbody tr").nth(1)
-                    expect(row.locator("td").nth(0)).to_have_text("+10,0%")
-                    expect(row.locator("td").nth(1)).to_have_text("-10,0%")
-                    expect(row.locator("td").nth(3)).to_have_text("—")
+                    expect(heatmap.get_by_role("columnheader").nth(1)).to_have_text("Jaarresultaat")
+                    rows = heatmap.locator("tbody tr")
+                    expect(rows.nth(0).locator("td").first).to_have_text("+20,0%")
+                    cells = rows.nth(1).locator("td")
+                    expect(cells.nth(0)).to_have_text("+25,0%")
+                    expect(cells.nth(1)).to_have_text("+10,0%")
+                    expect(cells.nth(2)).to_have_text("-10,0%")
+                    expect(cells.nth(4)).to_have_text("—")
+                    expect(rows.nth(2).locator("td").first).to_have_text("—")
                     monthly.assert_called_once_with("HEAT.AS", "AMSTERDAM", "EUR", store)
                 scroll = page.locator("#stock-monthly-grid .scroll")
                 for width in (390, 768, 1280):
