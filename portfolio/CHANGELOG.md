@@ -1,3 +1,8 @@
+## 0.70.53
+
+- Bereken maandrendementen voor Londen en pence-noteringen uit dagelijkse slotkoersen. Dit corrigeert de extreme uitschieters bij III.L.
+- Toon het jaarrendement direct na het jaartal. Voor het lopende jaar telt de meest recente beschikbare koers mee.
+
 ## 0.70.52
 
 - Zoek aandelen makkelijker op mobiel en toon exacte tickers boven alternatieve noteringen.
