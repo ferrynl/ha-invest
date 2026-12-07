@@ -1,3 +1,9 @@
+## 0.70.56
+
+- Voeg een afzonderlijke Security Center-sectie toe aan het Health Center, met controle van beheerders, sessies, mislukte inlogpogingen en databasebestandsrechten.
+- Voeg dagelijkse beveiligingsaudits toe met Gitleaks, OWASP ZAP, SBOM en bestaande CVE-controles.
+- Externe HTTPS-certificaatstatus blijft onbekend totdat deze daadwerkelijk is gecontroleerd.
+
 ## 0.70.55
 
 - Controleer Britse pence (GBX) in het Health Center via de onderliggende GBP-wisselkoers; voorkom onterechte ontbrekende-valutameldingen.
