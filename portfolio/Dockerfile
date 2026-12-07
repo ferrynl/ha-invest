@@ -1,5 +1,6 @@
 FROM python:3.13-slim-bookworm
-RUN apt-get update && apt-get install -y --no-install-recommends --only-upgrade libpam-modules libzstd1 \
+RUN apt-get update && apt-get install -y --no-install-recommends --only-upgrade libpam-modules libzstd1 zlib1g \
+    && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' zlib1g)" ge '1:1.2.13.dfsg-1+deb12u1' \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY requirements.txt /app/requirements.txt
