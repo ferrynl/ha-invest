@@ -196,7 +196,7 @@ function healthCheckDescription(item){
  if(item.key==='database')return ui('Schema')+': '+item.detail;
  if(item.key==='storage')return ui('Vrije ruimte')+': '+item.detail;
  if(item.key==='backup')return item.detail?ui('Laatste back-up')+': '+item.detail:ui('Geen back-up gevonden');
- if(item.key==='security_external_https')return location.protocol==='https:'&&window.isSecureContext?'HTTPS · '+ui('Controle nodig'):ui('Onbekend');
+ if(item.key==='security_external_https')return item.detail||ui('Onbekend');
  if(healthSecurityKeys.has(item.key)||item.key.endsWith('.yml'))return item.detail||ui('Onbekend');
  if(item.key==='passkeys')return ui('Aantal')+': '+item.detail;
  if(item.key==='authentication')return item.status==='ok'?ui('Ingeschakeld'):ui('Controle nodig');
@@ -268,11 +268,16 @@ async function loadSecurityAudits(){
  try{
   const response=await apiFetch('api/security-audits');if(!response.ok)throw Error('HTTP '+response.status);
   const data=await response.json();if(accessSession?.user?.role!=='admin')return;
+  if(data.certificate)target.append(healthCheckElement(data.certificate));
+  if(data.cves){
+   const item={key:'CVE',status:data.cves.count?'warning':'ok',detail:String(data.cves.count),examples:data.cves.items.map(row=>[row.id,row.severity,row.package,row.installed,row.fixed].join(' · '))};
+   target.append(healthCheckElement(item));
+  }else target.append(healthCheckElement({key:'CVE',status:'unknown',detail:ui('Onbekend')}));
   for(const item of data.checks){
    const card=healthCheckElement(item);const link=document.createElement('a');
    link.href='https://github.com/ferrynl/ha-invest/actions/runs/'+item.run_id;link.target='_blank';link.rel='noopener noreferrer';link.textContent='GitHub Actions';card.append(link);target.append(card);
   }
-  if(!data.checks.length)target.textContent=ui('Onbekend');
+  if(!data.checks.length)target.append(healthCheckElement({key:'GitHub Actions',status:'unknown',detail:ui('Onbekend')}));
  }catch{target.textContent=ui('Controle mislukt');}
 }
 

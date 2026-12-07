@@ -1824,6 +1824,7 @@
     "Gitleaks / OWASP ZAP / SBOM",
     ".yml",
     "https:",
-    "HTTPS · "
+    "HTTPS · ",
+    "CVE"
   ]
 }
