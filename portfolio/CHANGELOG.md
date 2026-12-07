@@ -1,3 +1,8 @@
+## 0.70.54
+
+- Beveiligingsupdate voor zlib1g (CVE-2026-85091); de Docker-build vereist de gerepareerde Debian-versie.
+- Voeg een afzonderlijke live Yahoo Finance-controle toe voor MNST, RYA.IR en NEM.DE.
+
 ## 0.70.53
 
 - Bereken maandrendementen voor Londen en pence-noteringen uit dagelijkse slotkoersen. Dit corrigeert de extreme uitschieters bij III.L.
