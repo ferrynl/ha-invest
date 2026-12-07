@@ -1,0 +1,60 @@
+name: Security audit
+on:
+  schedule:
+    - cron: '41 4 * * *'
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Scan Git history for secrets
+        run: docker run --rm -v "$PWD:/repo:ro" ghcr.io/gitleaks/gitleaks:v8.24.3 git /repo --redact=100 --no-banner
+      - name: Build isolated test application
+        run: docker build portfolio -t home-invest-security:test
+      - name: Generate SBOM
+        uses: aquasecurity/trivy-action@0.35.0
+        with:
+          image-ref: home-invest-security:test
+          format: cyclonedx
+          output: home-invest-sbom.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: home-invest-sbom
+          path: home-invest-sbom.json
+          retention-days: 30
+      - name: Start disposable application
+        run: |
+          docker network create security-test
+          docker run -d --name security-app --network security-test -p 127.0.0.1:18099:8099 home-invest-security:test
+          for n in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:18099/ >/dev/null; then exit 0; fi
+            sleep 2
+          done
+          exit 1
+      - name: HTTP security acceptance
+        run: python scripts/check_http_security.py
+      - name: OWASP ZAP passive baseline on disposable app only
+        run: |
+          mkdir -p zap-report
+          chmod 777 zap-report
+          docker run --rm --network security-test -v "$PWD/zap-report:/zap/wrk" ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t http://security-app:8099/ -J zap.json -r zap.html -I
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: zap-baseline
+          path: zap-report/
+          retention-days: 30
+      - name: Cleanup
+        if: always()
+        run: |
+          docker rm -f security-app || true
+          docker network rm security-test || true

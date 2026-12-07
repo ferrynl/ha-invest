@@ -169,8 +169,9 @@ setInterval(()=>{if(!document.hidden&&accessSession?.user)load();},120000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&accessSession?.user)load();});
 
 let healthRequest=0;
-const healthTechnicalKeys=new Set(['database','storage','authentication','passkeys','backup']);
+const healthTechnicalKeys=new Set(['database','storage','authentication','passkeys','backup','security_admins','security_sessions','security_login_failures','security_database_permissions','security_external_https']);
 const healthLabels={
+ security_admins:ui('Admin'),security_sessions:'Active sessions',security_login_failures:'Failed logins (24h)',security_database_permissions:'Database permissions',security_external_https:'External HTTPS',
  database:ui('Database'),storage:ui('Opslagruimte'),authentication:ui('Gebruikersbeveiliging'),
  passkeys:ui('Passkeys'),backup:ui('Back-ups'),missing_quotes:ui('Ontbrekende koersen'),
  stale_quotes:ui('Verouderde koersen'),duplicate_trades:ui('Mogelijke dubbele transacties'),
