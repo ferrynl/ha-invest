@@ -7,6 +7,7 @@ from collections import Counter
 from contextlib import closing
 from migrations import SCHEMA_VERSION
 from financial_quality import inspect_transactions
+from forex import unit
 
 
 def snapshot(store, auth):
@@ -89,13 +90,17 @@ def financial_checks(state, fx, pending, today=None):
                     issues["stale_quotes"].append(name)
             except (ValueError, KeyError, TypeError):
                 issues["stale_quotes"].append(name)
-        if row["currency"] != "EUR" and row["currency"] not in fx:
+        underlying, _ = unit(row["currency"])
+        if underlying != "EUR" and underlying not in fx:
             issues["missing_fx"].append(name)
         cost = number(row["cost"])
         if cost > 0 and row.get("value") is not None:
             change = (number(row["value"]) - cost) / cost
             if change > 5 or change < Decimal("-0.9"):
-                issues["unusual_returns"].append(name)
+                issues["unusual_returns"].append(
+                    f"{name} · {change * 100:+.2f}% · "
+                    f"kostprijs {cost} / waarde {number(row['value'])}"
+                )
     fields = ("account_id", "symbol", "exchange", "currency", "purchased_on", "trade_time", "side", "quantity", "price", "split_before")
     trades = Counter(tuple(row.get(k) for k in fields) for row in state["purchases"])
     for identity, count in trades.items():
