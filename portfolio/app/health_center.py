@@ -1,7 +1,9 @@
 """Read-only health checks; no portfolio repairs or external requests."""
 import shutil
 import sqlite3
-from datetime import datetime, timezone, date
+import stat
+import time
+from datetime import datetime, timezone, date, timedelta
 from decimal import Decimal
 from collections import Counter
 from contextlib import closing
@@ -30,6 +32,20 @@ def snapshot(store, auth):
     add("storage", "error" if free < .05 else "warning" if free < .15 else "ok",
         f"{disk.free / 1024**3:.2f} GiB")
     add("authentication", "ok" if auth.enabled() else "warning", "")
+    try:
+        with store.read() as db:
+            admins = db.execute("SELECT COUNT(*) FROM users WHERE role='admin' AND active=1").fetchone()[0]
+            sessions = db.execute("SELECT COUNT(*) FROM auth_sessions WHERE expires_at>? AND absolute_expiry>?", (time.time(), time.time())).fetchone()[0]
+            failures = db.execute("SELECT COUNT(*) FROM app_logs WHERE source='security' AND event='login_failed' AND created_at>?", ((datetime.now(timezone.utc)-timedelta(hours=24)).isoformat(),)).fetchone()[0]
+        add("security_admins", "ok" if admins and auth.enabled() else "warning", str(admins))
+        add("security_sessions", "unknown" if not auth.enabled() else "ok", str(sessions))
+        add("security_login_failures", "warning" if failures else "ok", str(failures))
+        mode = stat.S_IMODE(store.path.stat().st_mode)
+        add("security_database_permissions", "warning" if mode & 0o077 else "ok", oct(mode))
+    except (sqlite3.Error, OSError):
+        for key in ("security_admins", "security_sessions", "security_login_failures", "security_database_permissions"):
+            add(key, "unknown", "")
+    add("security_external_https", "unknown", "")
     folder = store.root / "backups"
     try:
         files = sorted((p for p in folder.glob("portfolio-*.sqlite3")

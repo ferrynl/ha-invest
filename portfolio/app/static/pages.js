@@ -169,8 +169,10 @@ setInterval(()=>{if(!document.hidden&&accessSession?.user)load();},120000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&accessSession?.user)load();});
 
 let healthRequest=0;
-const healthTechnicalKeys=new Set(['database','storage','authentication','passkeys','backup']);
+const healthTechnicalKeys=new Set(['database','storage','authentication','passkeys','backup']); 
+const healthSecurityKeys=new Set(['security_admins','security_sessions','security_login_failures','security_database_permissions','security_external_https']);
 const healthLabels={
+ security_admins:ui('Admin'),security_sessions:'Active sessions',security_login_failures:'Failed logins (24h)',security_database_permissions:'Database permissions',security_external_https:'External HTTPS',
  database:ui('Database'),storage:ui('Opslagruimte'),authentication:ui('Gebruikersbeveiliging'),
  passkeys:ui('Passkeys'),backup:ui('Back-ups'),missing_quotes:ui('Ontbrekende koersen'),
  stale_quotes:ui('Verouderde koersen'),duplicate_trades:ui('Mogelijke dubbele transacties'),
@@ -180,10 +182,10 @@ const healthLabels={
 };
 function clearHealthCenter(){
  healthRequest++;
- $('health-technical').replaceChildren();$('health-financial').replaceChildren();
+ $('health-technical').replaceChildren();$('health-financial').replaceChildren();$('health-security').replaceChildren();
  $('health-status').textContent='';$('health-summary').textContent='';
  $('health-count').hidden=true;$('health-technical-count').textContent='';
- $('health-financial-count').textContent='';$('health-action-status').textContent='';
+ $('health-financial-count').textContent='';$('health-security-count').textContent='';$('health-action-status').textContent='';
  $('health-indicator').className='health-indicator health-unknown';
 }
 function healthStatusText(status){return ({ok:ui('OK'),warning:ui('Waarschuwing'),error:ui('Fout'),unknown:ui('Onbekend')})[status]||ui('Onbekend');}
@@ -191,6 +193,7 @@ function healthCheckDescription(item){
  if(item.key==='database')return ui('Schema')+': '+item.detail;
  if(item.key==='storage')return ui('Vrije ruimte')+': '+item.detail;
  if(item.key==='backup')return item.detail?ui('Laatste back-up')+': '+item.detail:ui('Geen back-up gevonden');
+ if(healthSecurityKeys.has(item.key))return item.detail||ui('Onbekend');
  if(item.key==='passkeys')return ui('Aantal')+': '+item.detail;
  if(item.key==='authentication')return item.status==='ok'?ui('Ingeschakeld'):ui('Controle nodig');
  return ui('Meldingen')+': '+(item.detail||'0');
@@ -225,7 +228,7 @@ async function loadHealthCenter(){
   if(!response.ok)throw Error('HTTP '+response.status);
   const data=await response.json();
   if(request!==healthRequest||accessSession?.user?.role!=='admin')return;
-  $('health-technical').replaceChildren();$('health-financial').replaceChildren();
+  $('health-technical').replaceChildren();$('health-financial').replaceChildren();$('health-security').replaceChildren();
   const issues=data.checks.filter(item=>item.status==='warning'||item.status==='error').length;
   const unknown=data.checks.filter(item=>item.status!=='ok'&&item.status!=='warning'&&item.status!=='error').length;
   const overall=data.checks.some(item=>item.status==='error')?'error':issues?'warning':unknown?'unknown':'ok';
@@ -234,14 +237,16 @@ async function loadHealthCenter(){
   $('health-status').textContent=ui('Laatst gecontroleerd')+': '+new Date(data.checked_at).toLocaleString();
   $('health-count').hidden=false;
   $('health-count').textContent=String(data.checks.length)+' '+ui('controles');
-  let technical=0,financial=0;
+  let technical=0,financial=0,security=0;
   for(const item of data.checks){
    const isTechnical=healthTechnicalKeys.has(item.key);
-   $(isTechnical?'health-technical':'health-financial').append(healthCheckElement(item));
-   if(isTechnical)technical++;else financial++;
+   const isSecurity=healthSecurityKeys.has(item.key);
+   $(isSecurity?'health-security':isTechnical?'health-technical':'health-financial').append(healthCheckElement(item));
+   if(isSecurity)security++;else if(isTechnical)technical++;else financial++;
   }
   $('health-technical-count').textContent=String(technical)+' '+ui('controles');
   $('health-financial-count').textContent=String(financial)+' '+ui('controles');
+  $('health-security-count').textContent=String(security)+' '+ui('controles');
  }catch(error){
   if(request===healthRequest){
    $('health-indicator').className='health-indicator health-error';

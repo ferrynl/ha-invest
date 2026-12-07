@@ -72,3 +72,21 @@ class HealthCenterTests(unittest.TestCase):
         self.assertEqual(checks["pending_mappings"]["detail"], "1")
         checks = {r["key"]: r for r in financial_checks(state, set(), 1)}
         self.assertEqual(checks["missing_fx"]["detail"], "6")
+
+    def test_security_checks_report_observed_state(self):
+        import secrets
+        with tempfile.TemporaryDirectory() as folder:
+            store = Store(folder)
+            auth = Auth(store)
+            password = secrets.token_urlsafe(32)
+            auth.enable("securityowner", password)
+            auth.login("securityowner", password, "test-peer")
+            with self.assertRaises(ValueError):
+                auth.login("securityowner", "invalid", "test-peer")
+            store.path.chmod(0o600)
+            checks = {item["key"]: item for item in snapshot(store, auth)["checks"]}
+            self.assertEqual(checks["security_admins"]["detail"], "1")
+            self.assertEqual(checks["security_sessions"]["detail"], "1")
+            self.assertEqual(checks["security_login_failures"]["detail"], "1")
+            self.assertEqual(checks["security_database_permissions"]["status"], "ok")
+            self.assertEqual(checks["security_external_https"]["status"], "unknown")
