@@ -38,7 +38,7 @@ document.querySelector('[data-route="transacties"]').after(transactionNav);
 for(const [route,title] of [['transacties-dividend',ui('Dividend')],['transacties-omzettingen',ui('Splitsingen en omzettingen')]]){
  const link=document.createElement('a');link.href='#'+route;link.dataset.route=route;link.textContent=title;transactionNav.append(link);
 }
-const pageNames={'security-center':'Security Center','health-center':ui('Health Center'),'over-ons':ui('Over ons'),'import-voorbeeld':ui('Importvoorbeeld'),feedback:ui('Wensen & bugs'),account:ui('Mijn account'),'import-api':ui('API-instellingen'),aandeel:ui('Aandeel'),sector:ui('Sectoroverzicht'),'stijgers-dalers':ui('Stijgers en dalers'),transacties:ui('Transacties'),'import-beoordeling':ui('Te beoordelen'),'import-koppelingen':ui('Aandelenkoppelingen'),home:ui('Home'),aandelen:ui('Aandelen'),dividend:ui('Dividend'),rapporten:ui('Rapporten'),instellingen:ui('Instellingen'),imports:ui('Imports'),logs:ui('Logs'),valuta:ui('Valuta')};
+const pageNames={'security-center':ui('Security Center'),'health-center':ui('Health Center'),'over-ons':ui('Over ons'),'import-voorbeeld':ui('Importvoorbeeld'),feedback:ui('Wensen & bugs'),account:ui('Mijn account'),'import-api':ui('API-instellingen'),aandeel:ui('Aandeel'),sector:ui('Sectoroverzicht'),'stijgers-dalers':ui('Stijgers en dalers'),transacties:ui('Transacties'),'import-beoordeling':ui('Te beoordelen'),'import-koppelingen':ui('Aandelenkoppelingen'),home:ui('Home'),aandelen:ui('Aandelen'),dividend:ui('Dividend'),rapporten:ui('Rapporten'),instellingen:ui('Instellingen'),imports:ui('Imports'),logs:ui('Logs'),valuta:ui('Valuta')};
 for(const a of [...settingsNav.querySelectorAll('a'),...importNav.querySelectorAll('a'),...transactionNav.querySelectorAll('a')])pageNames[a.dataset.route]=a.textContent;
 for(const [key,title] of reportDefinitions)pageNames['rapporten-'+key]=title;
 function closeMenu(){document.body.removeAttribute('data-menu-open');$('sidebar').inert=window.matchMedia('(max-width:850px)').matches&&!document.body.classList.contains('locked');$('nav-overlay').hidden=true;$('menu-toggle').setAttribute('aria-expanded','false');$('menu-toggle').setAttribute('aria-label',ui('Menu openen'));}
@@ -175,7 +175,7 @@ const healthTechnicalKeys=new Set(['database','storage','authentication','passke
 const healthSecurityKeys=new Set(['security_admins','security_sessions','security_login_failures','security_database_permissions','security_external_https']);
 const healthLabels={
  'check.yml':'Trivy / pip-audit','codeql.yml':'CodeQL','security-audit.yml':'Gitleaks / OWASP ZAP / SBOM','passkey-tests.yml':ui('Passkeys'),
- security_admins:ui('Admin'),security_sessions:'Active sessions',security_login_failures:'Failed logins (24h)',security_database_permissions:'Database permissions',security_external_https:'External HTTPS',
+ security_admins:ui('Admin'),security_sessions:ui('Actieve sessies'),security_login_failures:ui('Mislukte inlogpogingen (24 uur)'),security_database_permissions:ui('Databasebestandsrechten'),security_external_https:ui('Extern HTTPS-certificaat'),
  database:ui('Database'),storage:ui('Opslagruimte'),authentication:ui('Gebruikersbeveiliging'),
  passkeys:ui('Passkeys'),backup:ui('Back-ups'),missing_quotes:ui('Ontbrekende koersen'),
  stale_quotes:ui('Verouderde koersen'),duplicate_trades:ui('Mogelijke dubbele transacties'),
