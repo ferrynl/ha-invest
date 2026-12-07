@@ -104,3 +104,13 @@ De reproduceerbare benchmark gebruikt een lokale HTTP-server met 10.000 fictieve
 
 ## Bij iedere nieuwe projectsessie
 Lees dit document; bekijk actuele GitHub-issues, PRs, checks en release-status; pak hoogste open P0 op; update roadmap zodra afgerond en geverifieerd.
+
+## Release-acceptatie 7 december 2026
+
+- Fase 9/14: #67 en #32 blijven releaseblokkers totdat autorisatie, herstel en Supervisor aantoonbaar getest zijn. PR #70 heeft groene reguliere Checks en CodeQL maar een mergeconflict; niet als afgerond beschouwen.
+- Fase 10: #66 blijft open voor echte brokerreconciliatie; geen echte data wijzigen.
+- Fase 11: benchmark gehaald; 72 uur duurtest en resourcegebruik nog aantonen.
+- Fase 12: mobiele kernflows op 360/390/430/768 px toetsen; geen acceptatie zonder bewijs.
+- Fase 13: #27, koersbron, beurs, timestamp en fallback voor MNST/RYA/NEM1; geen stille koerscorrectie.
+- Fase 15: release blokkeren zolang bovenstaande P0-criteria niet bewezen zijn.
+- Website/SEO: #30/#31, afzonderlijke site, NL/EN, fictieve demo, linkcontrole en sitemap.
