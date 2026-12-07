@@ -56,3 +56,19 @@ class HealthCenterTests(unittest.TestCase):
             self.assertEqual(checks["duplicate_trades"]["detail"], "1")
             self.assertEqual(checks["missing_fx"]["status"], "ok")
             self.assertEqual(store.state()["purchases"], before)
+
+    def test_pence_uses_gbp_reference_and_preserves_return_warnings(self):
+        from health_center import financial_checks
+        symbols = ("MSFT.L", "AV.L", "LGEN.L", "TW.L", "HSBA.L", "III.L")
+        state = {"positions": [
+            dict(symbol=symbol, exchange="LONDON", currency="GBX", account_id=2,
+                 quantity="1", cost="100", value="1000" if symbol == "MSFT.L" else "100")
+            for symbol in symbols
+        ], "purchases": [], "dividends": []}
+        checks = {r["key"]: r for r in financial_checks(state, {"GBP"}, 1)}
+        self.assertEqual(checks["missing_fx"]["detail"], "0")
+        self.assertEqual(checks["unusual_returns"]["detail"], "1")
+        self.assertIn("+900.00%", checks["unusual_returns"]["examples"][0])
+        self.assertEqual(checks["pending_mappings"]["detail"], "1")
+        checks = {r["key"]: r for r in financial_checks(state, set(), 1)}
+        self.assertEqual(checks["missing_fx"]["detail"], "6")

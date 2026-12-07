@@ -1,3 +1,8 @@
+## 0.70.55
+
+- Controleer Britse pence (GBX) in het Health Center via de onderliggende GBP-wisselkoers; voorkom onterechte ontbrekende-valutameldingen.
+- Toon bij afwijkende rendementen het percentage, de kostprijs en de actuele waarde voor onderzoek zonder financiële boekingen te wijzigen.
+
 ## 0.70.54
 
 - Beveiligingsupdate voor zlib1g (CVE-2026-85091); de Docker-build vereist de gerepareerde Debian-versie.
