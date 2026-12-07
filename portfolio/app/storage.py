@@ -1,5 +1,7 @@
 """Persistent ledger and quotes; amounts are stored as decimal strings."""
 import sqlite3
+import os
+import stat
 from pathlib import Path
 from datetime import date, datetime, timezone
 from decimal import Decimal, InvalidOperation
@@ -33,6 +35,20 @@ def valid_position_income(rows):
     return valid
 
 
+def restrict_private_file(path):
+    """Restrict only regular, non-symlink files owned by the application."""
+    try:
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    except FileNotFoundError:
+        return
+    try:
+        info = os.fstat(fd)
+        if stat.S_ISREG(info.st_mode) and info.st_uid == os.geteuid():
+            os.fchmod(fd, 0o600)
+    finally:
+        os.close(fd)
+
+
 class PortfolioRevisionChanged(ValueError):
     pass
 
@@ -44,6 +60,14 @@ class Store:
         self.path = self.root / 'portfolio.sqlite3'
         self.lock = RLock()
         migrate(self.path)
+        restrict_private_file(self.path)
+        for suffix in ('-wal', '-shm', '-journal'):
+            restrict_private_file(str(self.path) + suffix)
+        folder = self.root / 'backups'
+        if folder.is_dir() and not folder.is_symlink():
+            for backup in folder.glob('portfolio-*.sqlite3'):
+                if not backup.is_symlink():
+                    restrict_private_file(backup)
         # Keep SQLite read snapshots available during long dashboard builds
         # without making a writer wait for all of those readers to finish.
         with self.connect() as db:
@@ -347,6 +371,8 @@ class Store:
         folder = self.root / 'backups'
         folder.mkdir(exist_ok=True)
         path = folder / ('portfolio-' + datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%f') + '-' + uuid4().hex[:8] + '.sqlite3')
+        fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+        os.close(fd)
         with self.connect() as source, closing(sqlite3.connect(path)) as target:
             source.backup(target)
         if retain:

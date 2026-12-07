@@ -184,7 +184,7 @@ const healthLabels={
 function clearHealthCenter(){
  healthRequest++;
  $('health-technical').replaceChildren();$('health-financial').replaceChildren();$('health-security').replaceChildren();
- $('health-status').textContent='';$('health-summary').textContent='';$('security-status').textContent='';
+ $('health-status').textContent='';$('health-summary').textContent='';$('security-center-status').textContent='';
  $('health-count').hidden=true;$('health-technical-count').textContent='';
  $('health-financial-count').textContent='';$('health-security-count').textContent='';$('health-action-status').textContent='';
  $('health-indicator').className='health-indicator health-unknown';
@@ -221,7 +221,7 @@ function healthCheckElement(item){
 }
 async function loadHealthCenter(){
  const request=++healthRequest;
- $('health-summary').textContent=ui('Controles laden…');$('security-status').textContent=ui('Controles laden…');
+ $('health-summary').textContent=ui('Controles laden…');$('security-center-status').textContent=ui('Controles laden…');
  $('health-status').textContent='';
  $('health-refresh').disabled=true;$('security-refresh').disabled=true;
  try{
@@ -249,12 +249,12 @@ async function loadHealthCenter(){
   $('health-technical-count').textContent=String(technical)+' '+ui('controles');
   $('health-financial-count').textContent=String(financial)+' '+ui('controles');
   $('health-security-count').textContent=String(security)+' '+ui('controles');
-  $('security-status').textContent=ui('Laatst gecontroleerd')+': '+new Date(data.checked_at).toLocaleString();
+  $('security-center-status').textContent=ui('Laatst gecontroleerd')+': '+new Date(data.checked_at).toLocaleString();
  }catch(error){
   if(request===healthRequest){
    $('health-indicator').className='health-indicator health-error';
    $('health-summary').textContent=ui('Controle mislukt');
-   $('health-status').textContent=error.message;$('security-status').textContent=ui('Controle mislukt')+': '+error.message;
+   $('health-status').textContent=error.message;$('security-center-status').textContent=ui('Controle mislukt')+': '+error.message;
   }
  }finally{if(request===healthRequest){$('health-refresh').disabled=false;$('security-refresh').disabled=false;}}
 }

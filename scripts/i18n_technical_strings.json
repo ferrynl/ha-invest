@@ -1809,6 +1809,7 @@
     "security-center",
     "[data-route=security-center]",
     "security-refresh",
-    "Security Center"
+    "Security Center",
+    "security-center-status"
   ]
 }
