@@ -39,7 +39,8 @@
     "home_assistant_token",
     "home_invest_resource: \"http://192.168.1.10:8100/api/ha/state\"\nhome_invest_authorization: \"Bearer VUL_HIER_DEZELFDE_SLEUTEL_IN\"",
     "rest:",
-    "secrets.yaml"
+    "secrets.yaml",
+    "Security Center"
   ],
   "js": [
     "#177359",
@@ -1798,6 +1799,8 @@
     "Active sessions",
     "Failed logins (24h)",
     "Database permissions",
-    "External HTTPS"
+    "External HTTPS",
+    "health-security",
+    "health-security-count"
   ]
 }
