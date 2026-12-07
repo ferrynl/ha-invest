@@ -40,7 +40,11 @@
     "home_invest_resource: \"http://192.168.1.10:8100/api/ha/state\"\nhome_invest_authorization: \"Bearer VUL_HIER_DEZELFDE_SLEUTEL_IN\"",
     "rest:",
     "secrets.yaml",
-    "Security Center"
+    "Security Center",
+    "GitHub Actions",
+    "CodeQL",
+    "Trivy / pip-audit",
+    "Gitleaks / OWASP ZAP / SBOM"
   ],
   "js": [
     "#177359",
@@ -1801,6 +1805,10 @@
     "Database permissions",
     "External HTTPS",
     "health-security",
-    "health-security-count"
+    "health-security-count",
+    "security-center",
+    "[data-route=security-center]",
+    "security-refresh",
+    "Security Center"
   ]
 }

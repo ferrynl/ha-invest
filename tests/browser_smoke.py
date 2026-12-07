@@ -144,20 +144,25 @@ def main():
                 expect(page).to_have_url(origin + "/#health-center")
                 expect(page.locator('[data-page="health-center"]')).to_be_visible()
                 expect(page.locator("#health-technical .health-check-item")).to_have_count(5)
-                expect(page.locator("#health-security .health-check-item")).to_have_count(5)
                 expect(page.locator("#health-financial .health-check-item")).to_have_count(9)
                 expect(page.locator('a[data-route="health-center"] svg.nav-icon')).to_have_count(1)
                 expect(page.locator("#health-summary")).not_to_have_text("Controles laden…")
                 print('Health Center browser: desktop checks passed; resize mobile', flush=True)
                 page.set_viewport_size({"width": 390, "height": 844})
                 expect(page.locator("#health-technical .health-check-item")).to_have_count(5)
-                expect(page.locator("#health-security .health-check-item")).to_have_count(5)
                 shell = page.locator(".health-shell").bounding_box()
                 assert shell and shell["x"] >= 0 and shell["x"] + shell["width"] <= 391, shell
                 refresh = page.locator("#health-refresh").bounding_box()
                 assert refresh and 38 <= refresh["height"] <= 52, refresh
                 action = page.locator("#health-quotes").bounding_box()
                 assert action and action["height"] <= 55, action
+                page.evaluate("location.hash = '#security-center'")
+                expect(page.locator('[data-page="security-center"]')).to_be_visible()
+                expect(page.locator('[data-page="health-center"]')).not_to_be_visible()
+                expect(page.locator("#health-security .health-check-item")).to_have_count(5)
+                expect(page.locator('a[data-route="security-center"] svg.nav-icon')).to_have_count(1)
+                page.locator('#security-refresh').click()
+                expect(page.locator('#security-refresh')).to_be_enabled()
                 print('Health Center browser: mobile measurements passed', flush=True)
                 page.set_viewport_size({"width": 1280, "height": 900})
                 year = date.today().year - 1
