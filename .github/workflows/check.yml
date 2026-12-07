@@ -100,6 +100,26 @@ jobs:
           "import fundamentals, duckdb; db=duckdb.connect(); db.execute('LOAD httpfs'); assert fundamentals.supported(('AAPL','NASDAQ','USD'))"
       - run: docker build -f feedback_service/Dockerfile -t home-invest-feedback:test .
       - run: docker run --rm --network none -v "$PWD/tests/smoke_feedback_container.py:/smoke.py:ro" home-invest-feedback:test python /smoke.py
+      - name: Export full portfolio CVE report
+        uses: aquasecurity/trivy-action@0.35.0
+        with:
+          image-ref: aandelen-dashboard:test
+          format: json
+          output: portfolio-cves.json
+          exit-code: '0'
+      - name: Export full feedback CVE report
+        uses: aquasecurity/trivy-action@0.35.0
+        with:
+          image-ref: home-invest-feedback:test
+          format: json
+          output: feedback-cves.json
+          exit-code: '0'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: security-cve-reports
+          path: '*-cves.json'
+          retention-days: 30
       - name: Scan portfolio container
         uses: aquasecurity/trivy-action@0.35.0
         with:

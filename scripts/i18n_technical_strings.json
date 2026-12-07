@@ -1810,6 +1810,20 @@
     "[data-route=security-center]",
     "security-refresh",
     "Security Center",
-    "security-center-status"
+    "security-center-status",
+    "security-audit-results",
+    "api/security-audits",
+    "https://github.com/ferrynl/ha-invest/actions/runs/",
+    "GitHub Actions",
+    "check.yml",
+    "codeql.yml",
+    "security-audit.yml",
+    "passkey-tests.yml",
+    "Trivy / pip-audit",
+    "CodeQL",
+    "Gitleaks / OWASP ZAP / SBOM",
+    ".yml",
+    "https:",
+    "HTTPS · "
   ]
 }

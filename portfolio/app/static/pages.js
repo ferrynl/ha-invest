@@ -97,6 +97,7 @@ function showPage(){
  if(isReport&&state)renderReports();
  if((page==='imports'||page==='import-geschiedenis'||brokerPage)&&state&&accessSession?.user?.role==='admin')loadImportHistory().catch(showImportHistoryError);
  if(page==='health-center'||page==='security-center')loadHealthCenter();
+ if(page==='security-center')loadSecurityAudits();
  if(page==='feedback')loadFeedback();
  if(page==='logs')loadLogs().catch(error=>{$('logs-feedback').textContent=error.message;});
  if(page==='import-koppelingen')loadImportMappings();
@@ -173,6 +174,7 @@ let healthRequest=0;
 const healthTechnicalKeys=new Set(['database','storage','authentication','passkeys','backup']); 
 const healthSecurityKeys=new Set(['security_admins','security_sessions','security_login_failures','security_database_permissions','security_external_https']);
 const healthLabels={
+ 'check.yml':'Trivy / pip-audit','codeql.yml':'CodeQL','security-audit.yml':'Gitleaks / OWASP ZAP / SBOM','passkey-tests.yml':ui('Passkeys'),
  security_admins:ui('Admin'),security_sessions:'Active sessions',security_login_failures:'Failed logins (24h)',security_database_permissions:'Database permissions',security_external_https:'External HTTPS',
  database:ui('Database'),storage:ui('Opslagruimte'),authentication:ui('Gebruikersbeveiliging'),
  passkeys:ui('Passkeys'),backup:ui('Back-ups'),missing_quotes:ui('Ontbrekende koersen'),
@@ -184,7 +186,7 @@ const healthLabels={
 function clearHealthCenter(){
  healthRequest++;
  $('health-technical').replaceChildren();$('health-financial').replaceChildren();$('health-security').replaceChildren();
- $('health-status').textContent='';$('health-summary').textContent='';$('security-center-status').textContent='';
+ $('health-status').textContent='';$('health-summary').textContent='';$('security-center-status').textContent='';$('security-audit-results').replaceChildren();
  $('health-count').hidden=true;$('health-technical-count').textContent='';
  $('health-financial-count').textContent='';$('health-security-count').textContent='';$('health-action-status').textContent='';
  $('health-indicator').className='health-indicator health-unknown';
@@ -194,7 +196,8 @@ function healthCheckDescription(item){
  if(item.key==='database')return ui('Schema')+': '+item.detail;
  if(item.key==='storage')return ui('Vrije ruimte')+': '+item.detail;
  if(item.key==='backup')return item.detail?ui('Laatste back-up')+': '+item.detail:ui('Geen back-up gevonden');
- if(healthSecurityKeys.has(item.key))return item.detail||ui('Onbekend');
+ if(item.key==='security_external_https')return location.protocol==='https:'&&window.isSecureContext?'HTTPS · '+ui('Controle nodig'):ui('Onbekend');
+ if(healthSecurityKeys.has(item.key)||item.key.endsWith('.yml'))return item.detail||ui('Onbekend');
  if(item.key==='passkeys')return ui('Aantal')+': '+item.detail;
  if(item.key==='authentication')return item.status==='ok'?ui('Ingeschakeld'):ui('Controle nodig');
  return ui('Meldingen')+': '+(item.detail||'0');
@@ -259,7 +262,19 @@ async function loadHealthCenter(){
  }finally{if(request===healthRequest){$('health-refresh').disabled=false;$('security-refresh').disabled=false;}}
 }
 $('health-refresh').addEventListener('click',loadHealthCenter);
-$('security-refresh').addEventListener('click',loadHealthCenter);
+$('security-refresh').addEventListener('click',()=>{loadHealthCenter();loadSecurityAudits();});
+async function loadSecurityAudits(){
+ const target=$('security-audit-results');target.replaceChildren();
+ try{
+  const response=await apiFetch('api/security-audits');if(!response.ok)throw Error('HTTP '+response.status);
+  const data=await response.json();if(accessSession?.user?.role!=='admin')return;
+  for(const item of data.checks){
+   const card=healthCheckElement(item);const link=document.createElement('a');
+   link.href='https://github.com/ferrynl/ha-invest/actions/runs/'+item.run_id;link.target='_blank';link.rel='noopener noreferrer';link.textContent='GitHub Actions';card.append(link);target.append(card);
+  }
+  if(!data.checks.length)target.textContent=ui('Onbekend');
+ }catch{target.textContent=ui('Controle mislukt');}
+}
 
 async function healthAction(action){
  const request=healthRequest;
