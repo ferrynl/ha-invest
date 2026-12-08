@@ -170,7 +170,8 @@ bindTransactions();bindHomeDashboard();bindImportIssues();bindImportMappings();b
 setInterval(()=>{if(!document.hidden&&accessSession?.user)load();},120000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&accessSession?.user)load();});
 
-let healthRequest=0;
+let healthRequest=0,securityAuditRequest=0;
+let securityCves=null;
 const healthTechnicalKeys=new Set(['database','storage','authentication','passkeys','backup']); 
 const healthSecurityKeys=new Set(['security_admins','security_sessions','security_login_failures','security_database_permissions','security_external_https']);
 const healthLabels={
@@ -184,7 +185,8 @@ const healthLabels={
  invalid_dividends:ui('Afwijkende dividenden'),invalid_trades:ui('Ongeldige transacties')
 };
 function clearHealthCenter(){
- healthRequest++;
+ healthRequest++;securityAuditRequest++;securityCves=null;
+ $('security-cve-results').replaceChildren();$('security-certificate').replaceChildren();$('security-cve-filters').hidden=true;
  $('health-technical').replaceChildren();$('health-financial').replaceChildren();$('health-security').replaceChildren();
  $('health-status').textContent='';$('health-summary').textContent='';$('security-center-status').textContent='';$('security-audit-results').replaceChildren();
  $('health-count').hidden=true;$('health-technical-count').textContent='';
@@ -244,6 +246,7 @@ async function loadHealthCenter(){
   $('health-count').textContent=String(healthChecks.length)+' '+ui('controles');
   let technical=0,financial=0,security=0;
   for(const item of data.checks){
+   if(item.key==='security_external_https')continue;
    const isTechnical=healthTechnicalKeys.has(item.key);
    const isSecurity=healthSecurityKeys.has(item.key);
    $(isSecurity?'health-security':isTechnical?'health-technical':'health-financial').append(healthCheckElement(item));
@@ -263,22 +266,46 @@ async function loadHealthCenter(){
 }
 $('health-refresh').addEventListener('click',loadHealthCenter);
 $('security-refresh').addEventListener('click',()=>{loadHealthCenter();loadSecurityAudits();});
+function renderSecurityCves(){
+ const target=$('security-cve-results');target.replaceChildren();
+ if(!securityCves)return;
+ const all=securityCves.items||[];
+ const query=$('security-cve-search').value.trim().toLowerCase();
+ const severity=$('security-cve-severity').value;
+ const image=$('security-cve-image').value;
+ const patch=$('security-cve-patch').checked;
+ const matches=all.filter(row=>(!severity||row.severity===severity)&&(!image||row.image===image)&&(!patch||row.fixed)&&(!query||[row.id,row.package,row.installed,row.fixed].join(' ').toLowerCase().includes(query)));
+ const counts=document.createElement('p');counts.textContent=ui('Totaal')+': '+securityCves.count+' · '+ui('Resultaten in beeld')+': '+matches.length+' / '+all.length;target.append(counts);
+ for(const level of ['CRITICAL','HIGH','MEDIUM','LOW','UNKNOWN']){
+  const rows=all.filter(row=>row.severity===level);const card=healthCheckElement({key:level,status:rows.length?(level==='CRITICAL'||level==='HIGH'?'error':level==='UNKNOWN'?'unknown':'warning'):'ok',detail:String(rows.length)});
+  target.append(card);
+ }
+ for(const row of matches){
+  const card=healthCheckElement({key:row.id,status:row.severity==='CRITICAL'||row.severity==='HIGH'?'error':row.severity==='UNKNOWN'?'unknown':'warning',detail:[row.image,row.severity,row.package,row.installed].join(' · '),examples:[row.fixed||ui('Onbekend')]});
+  target.append(card);
+ }
+ if(!matches.length){const empty=document.createElement('p');empty.textContent=ui('Geen meldingen voor deze filters.');target.append(empty);}
+}
+for(const id of ['security-cve-search','security-cve-severity','security-cve-image','security-cve-patch'])$(id).addEventListener('input',renderSecurityCves);
 async function loadSecurityAudits(){
+ const request=++securityAuditRequest;
  const target=$('security-audit-results');target.replaceChildren();
+ $('security-certificate').replaceChildren();$('security-cve-results').replaceChildren();$('security-cve-filters').hidden=true;securityCves=null;
  try{
   const response=await apiFetch('api/security-audits');if(!response.ok)throw Error('HTTP '+response.status);
-  const data=await response.json();if(accessSession?.user?.role!=='admin')return;
-  if(data.certificate)target.append(healthCheckElement(data.certificate));
+  const data=await response.json();if(request!==securityAuditRequest||accessSession?.user?.role!=='admin')return;
+  const cert=data.certificate||{key:'security_external_https',status:'unknown',detail:''};
+  if(cert.expires_at)cert.examples=[cert.tls,new Date(cert.expires_at).toLocaleString(appLocale()),String(cert.days)+' d'];
+  $('security-certificate').append(healthCheckElement(cert));
   if(data.cves){
-   const item={key:'CVE',status:data.cves.count?'warning':'ok',detail:String(data.cves.count),examples:data.cves.items.map(row=>[row.id,row.severity,row.package,row.installed,row.fixed].join(' · '))};
-   target.append(healthCheckElement(item));
-  }else target.append(healthCheckElement({key:'CVE',status:'unknown',detail:ui('Onbekend')}));
+   securityCves=data.cves;$('security-cve-filters').hidden=false;renderSecurityCves();
+  }else $('security-cve-results').append(healthCheckElement({key:'CVE',status:'unknown',detail:ui('Onbekend')}));
   for(const item of data.checks){
    const card=healthCheckElement(item);const link=document.createElement('a');
    link.href='https://github.com/ferrynl/ha-invest/actions/runs/'+item.run_id;link.target='_blank';link.rel='noopener noreferrer';link.textContent='GitHub Actions';card.append(link);target.append(card);
   }
   if(!data.checks.length)target.append(healthCheckElement({key:'GitHub Actions',status:'unknown',detail:ui('Onbekend')}));
- }catch{target.textContent=ui('Controle mislukt');}
+ }catch{if(request===securityAuditRequest){target.textContent=ui('Controle mislukt');$('security-certificate').append(healthCheckElement({key:'security_external_https',status:'unknown',detail:''}));$('security-cve-results').textContent=ui('Onbekend');}}
 }
 
 async function healthAction(action){

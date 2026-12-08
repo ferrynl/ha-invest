@@ -161,7 +161,7 @@ def main():
                 expect(page.locator('[data-page="health-center"]')).not_to_be_visible()
                 security_shell = page.locator('[data-page="security-center"] .health-shell').bounding_box()
                 assert security_shell and security_shell["x"] >= 0 and security_shell["x"] + security_shell["width"] <= 391, security_shell
-                expect(page.locator("#health-security .health-check-item")).to_have_count(5)
+                expect(page.locator("#health-security .health-check-item")).to_have_count(4)
                 expect(page.locator('a[data-route="security-center"] svg.nav-icon')).to_have_count(1)
                 page.locator('#security-refresh').click()
                 expect(page.locator('#security-refresh')).to_be_enabled()
