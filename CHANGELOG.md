@@ -1,3 +1,8 @@
+## 0.70.58
+
+- Toon het externe HTTPS-certificaat eenmaal, met leesbare verloopdatum.
+- Ontdubbel CVE-bevindingen per container, pakket en versie; behoud alle bevindingen en voeg filters op ernst, container, zoekterm en beschikbare patch toe.
+
 ## 0.70.57
 
 - Geef Security Center een eigen menu-item en pagina met schildicoon, lokale controles en vernieuwknop.

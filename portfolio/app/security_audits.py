@@ -63,7 +63,7 @@ def certificate(bucket):
                 expiry = ssl.cert_time_to_seconds(tls.getpeercert()['notAfter'])
                 days = int((expiry - time.time()) // 86400)
                 return {'key': 'security_external_https', 'status': 'warning' if days < 30 else 'ok',
-                        'detail': host, 'examples': [tls.version(), datetime.fromtimestamp(expiry, timezone.utc).isoformat(), str(days) + ' d']}
+                        'detail': host, 'tls': tls.version(), 'expires_at': datetime.fromtimestamp(expiry, timezone.utc).isoformat(), 'days': days}
     except ssl.SSLCertVerificationError:
         return {'key': 'security_external_https', 'status': 'error', 'detail': host}
     except (OSError, ValueError, KeyError):
@@ -79,7 +79,7 @@ def cve_details(sha):
         return None
     url = 'https://github.com/ferrynl/ha-invest/releases/download/v' + APP_VERSION + '/security-cves.json'
     with urlopen(Request(url, headers={'User-Agent': 'Home-Invest-Security'}), timeout=4) as response:
-        payload = json.loads(response.read(2_000_000))
+        payload = json.loads(response.read(12_000_000))
     if payload.get('sha') != sha:
         return None
     return payload

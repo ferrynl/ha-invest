@@ -43,7 +43,15 @@
     "GitHub Actions",
     "CodeQL",
     "Trivy / pip-audit",
-    "Gitleaks / OWASP ZAP / SBOM"
+    "Gitleaks / OWASP ZAP / SBOM",
+    "CVE",
+    "CRITICAL",
+    "HIGH",
+    "MEDIUM",
+    "LOW",
+    "UNKNOWN",
+    "Feedback",
+    "Fixed version"
   ],
   "js": [
     "#177359",
@@ -1819,6 +1827,19 @@
     ".yml",
     "https:",
     "HTTPS · ",
-    "CVE"
+    "CVE",
+    "security-cve-results",
+    "security-certificate",
+    "security-cve-filters",
+    "security-cve-search",
+    "security-cve-severity",
+    "security-cve-image",
+    "security-cve-patch",
+    "CRITICAL",
+    "HIGH",
+    "MEDIUM",
+    "LOW",
+    "UNKNOWN",
+    " d"
   ]
 }
