@@ -41,7 +41,18 @@ def snapshot(store, auth):
         add("security_sessions", "unknown" if not auth.enabled() else "ok", str(sessions))
         add("security_login_failures", "warning" if failures else "ok", str(failures))
         mode = stat.S_IMODE(store.path.stat().st_mode)
-        add("security_database_permissions", "warning" if mode & 0o077 else "ok", oct(mode))
+        private_paths = [store.path, *(store.root / "backups").glob("portfolio-*.sqlite3")]
+        private_paths.extend(store.root / (store.path.name + suffix) for suffix in ("-wal", "-shm", "-journal"))
+        exposed = []
+        for path in private_paths:
+            try:
+                info = path.lstat()
+            except FileNotFoundError:
+                continue
+            if not stat.S_ISREG(info.st_mode) or info.st_mode & 0o077:
+                exposed.append(path.name)
+        add("security_database_permissions", "warning" if exposed else "ok", oct(mode))
+        checks[-1]["examples"] = exposed[:10]
     except (sqlite3.Error, OSError):
         for key in ("security_admins", "security_sessions", "security_login_failures", "security_database_permissions"):
             add(key, "unknown", "")

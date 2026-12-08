@@ -1,3 +1,8 @@
+## 0.70.57
+
+- Geef Security Center een eigen menu-item en pagina met schildicoon, lokale controles en vernieuwknop.
+- Voeg directe links toe naar GitHub-scans voor CodeQL, Trivy, pip-audit, Gitleaks, OWASP ZAP, SBOM en passkeys. Externe resultaten worden nog niet automatisch in de app geïmporteerd.
+
 ## 0.70.56
 
 - Voeg een afzonderlijke Security Center-sectie toe aan het Health Center, met controle van beheerders, sessies, mislukte inlogpogingen en databasebestandsrechten.
