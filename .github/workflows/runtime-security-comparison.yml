@@ -58,6 +58,7 @@ jobs:
         if: always()
         with:
           name: runtime-${{ matrix.variant }}
+          overwrite: true
           path: runtime-cves.json
       - name: Portfolio compatibility and database migration
         if: matrix.service == 'portfolio'
@@ -67,4 +68,10 @@ jobs:
           docker run --rm --network none runtime-candidate:test python -c "import sqlite3, cryptography, duckdb; print(sqlite3.sqlite_version); db=duckdb.connect(); db.execute('LOAD httpfs')"
       - name: Feedback compatibility
         if: matrix.service == 'feedback'
-        run: docker run --rm --network none -v "$PWD/tests/smoke_feedback_container.py:/smoke.py:ro" runtime-candidate:test python /smoke.py
+        timeout-minutes: 3
+        run: |
+          set -euo pipefail
+          docker create --name feedback-compat --init --network none -e PYTHONUNBUFFERED=1 -e PYTHONFAULTHANDLER=1 -v "$PWD/tests/smoke_feedback_container.py:/smoke.py:ro" runtime-candidate:test python /smoke.py
+          trap 'docker logs feedback-compat || true; docker rm -f feedback-compat >/dev/null 2>&1 || true' EXIT
+          timeout --kill-after=10s 120s docker start -a feedback-compat
+          test "$(docker inspect -f '{{.State.ExitCode}}' feedback-compat)" = 0
