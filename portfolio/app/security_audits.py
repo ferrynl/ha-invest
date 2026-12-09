@@ -7,6 +7,7 @@ from urllib.request import Request, urlopen
 import socket
 import ssl
 from version import APP_VERSION
+from security_center import export_report
 
 BASE = 'https://api.github.com/repos/ferrynl/ha-invest/'
 WORKFLOWS = ('check.yml', 'codeql.yml', 'security-audit.yml', 'passkey-tests.yml')
@@ -20,7 +21,8 @@ def fetch(path):
 
 
 def report():
-    return _report(int(time.monotonic() // 900))
+    data = _report(int(time.monotonic() // 900))
+    return {**data, 'shared_report': export_report(app='Home Invest', version=APP_VERSION, cves=data.get('cves'))}
 
 
 @lru_cache(maxsize=2)
