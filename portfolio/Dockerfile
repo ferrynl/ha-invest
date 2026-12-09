@@ -1,6 +1,8 @@
-FROM python:3.13-slim-bookworm
-RUN apt-get update && apt-get install -y --no-install-recommends --only-upgrade libpam-modules libzstd1 zlib1g \
-    && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' zlib1g)" ge '1:1.2.13.dfsg-1+deb12u1' \
+FROM python:3.13-slim-trixie
+# Apply available distribution security updates; fail the build if critical fixes are absent.
+RUN apt-get update && apt-get upgrade -y \
+    && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' zlib1g)" ge '1:1.3.dfsg+really1.3.1-1+deb13u1' \
+    && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' libsqlite3-0)" ge '3.46.1-7+deb13u2' \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY requirements.txt /app/requirements.txt

@@ -50,8 +50,7 @@
     "MEDIUM",
     "LOW",
     "UNKNOWN",
-    "Feedback",
-    "Fixed version"
+    "Feedback"
   ],
   "js": [
     "#177359",
@@ -1840,6 +1839,7 @@
     "MEDIUM",
     "LOW",
     "UNKNOWN",
-    " d"
+    " d",
+    " CVE · "
   ]
 }

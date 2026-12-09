@@ -275,13 +275,19 @@ function renderSecurityCves(){
  const image=$('security-cve-image').value;
  const patch=$('security-cve-patch').checked;
  const matches=all.filter(row=>(!severity||row.severity===severity)&&(!image||row.image===image)&&(!patch||row.fixed)&&(!query||[row.id,row.package,row.installed,row.fixed].join(' ').toLowerCase().includes(query)));
- const counts=document.createElement('p');counts.textContent=ui('Totaal')+': '+securityCves.count+' · '+ui('Resultaten in beeld')+': '+matches.length+' / '+all.length;target.append(counts);
+ const counts=document.createElement('p');counts.textContent=ui('Totaal')+': '+new Set(all.map(row=>row.id)).size+' CVE · '+ui('Meldingen')+': '+all.length+' · '+ui('Resultaten in beeld')+': '+matches.length;target.append(counts);
+ const fixes=document.createElement('p');fixes.textContent=ui('Beschikbare herstelversie')+': '+all.filter(row=>row.fixed).length+' · '+ui('Geen bekende herstelversie')+': '+all.filter(row=>!row.fixed).length;target.append(fixes);
  for(const level of ['CRITICAL','HIGH','MEDIUM','LOW','UNKNOWN']){
   const rows=all.filter(row=>row.severity===level);const card=healthCheckElement({key:level,status:rows.length?(level==='CRITICAL'||level==='HIGH'?'error':level==='UNKNOWN'?'unknown':'warning'):'ok',detail:String(rows.length)});
   target.append(card);
  }
- for(const row of matches){
-  const card=healthCheckElement({key:row.id,status:row.severity==='CRITICAL'||row.severity==='HIGH'?'error':row.severity==='UNKNOWN'?'unknown':'warning',detail:[row.image,row.severity,row.package,row.installed].join(' · '),examples:[row.fixed||ui('Onbekend')]});
+ const grouped=new Map();
+ for(const row of matches){if(!grouped.has(row.id))grouped.set(row.id,[]);grouped.get(row.id).push(row);}
+ for(const [id,rows] of grouped){
+  const severe=rows.some(row=>row.severity==='CRITICAL'||row.severity==='HIGH');
+  const available=rows.filter(row=>row.fixed).length;
+  const card=healthCheckElement({key:id,status:severe?'error':rows.every(row=>row.severity==='UNKNOWN')?'unknown':'warning',detail:String(rows.length),examples:rows.map(row=>[row.image,row.severity,row.package,row.installed,row.fixed?ui('Beschikbare herstelversie')+': '+row.fixed:ui('Geen bekende herstelversie')].join(' · '))});
+  const fix=document.createElement('p');fix.className='health-check-description';fix.textContent=available?ui('Beschikbare herstelversie')+': '+available+' / '+rows.length:ui('Geen bekende herstelversie');card.insertBefore(fix,card.querySelector('details'));
   target.append(card);
  }
  if(!matches.length){const empty=document.createElement('p');empty.textContent=ui('Geen meldingen voor deze filters.');target.append(empty);}
