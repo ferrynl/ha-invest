@@ -1,3 +1,9 @@
+## 0.70.60
+
+- Bouw beide containers opnieuw met actuele basisimages en beveiligingsupdates, zonder Docker-buildcache.
+- Verwijder uitsluitend optionele ongebruikte systeempakketten wanneer APT bevestigt dat geen andere pakketten worden verwijderd.
+- Toon exacte CVE-totalen en hoog/kritieke pakketten in de CI-log voor vergelijking; bestaande beveiligingsgates blijven actief.
+
 ## 0.70.59
 
 - Migreer de portfolio-container naar Debian 13 en installeer beschikbare beveiligingsupdates; controleer minimale herstelde versies voor zlib en SQLite.
