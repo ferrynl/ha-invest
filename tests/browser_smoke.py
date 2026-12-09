@@ -165,6 +165,17 @@ def main():
                 expect(page.locator('a[data-route="security-center"] svg.nav-icon')).to_have_count(1)
                 page.locator('#security-refresh').click()
                 expect(page.locator('#security-refresh')).to_be_enabled()
+                page.route("**/api/security-audits", lambda route: route.fulfill(json={"version": "test", "checks": [], "certificate": {"status": "ok", "detail": "private-host"}, "cves": {"count": 1, "items": [{"id": "CVE-test", "image": "portfolio", "package": "pkg", "severity": "HIGH", "installed": "1", "fixed": "2"}]}}))
+                with page.expect_download() as download:
+                    page.locator('#security-export').click()
+                import json
+                report = json.loads(download.value.path().read_text())
+                assert report["cves"]["items"][0]["id"] == "CVE-test"
+                assert report["app_version"] == "test"
+                assert "private-host" not in str(report)
+                assert "financial_checks" not in report
+                assert all(item["key"].startswith("security_") for item in report["local_checks"])
+                page.unroute("**/api/security-audits")
                 print('Health Center browser: mobile measurements passed', flush=True)
                 page.set_viewport_size({"width": 1280, "height": 900})
                 year = date.today().year - 1
