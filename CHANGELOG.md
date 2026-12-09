@@ -1,3 +1,8 @@
+## 0.70.61
+
+- Gebruik de gedeelde Security Center-kern voor CVE-normalisatie en het auditrapport.
+- Behoud de bestaande beveiligingscontroles; de centrale interface is nog in ontwikkeling.
+
 ## 0.70.60
 
 - Bouw beide containers opnieuw met actuele basisimages en beveiligingsupdates, zonder Docker-buildcache.
