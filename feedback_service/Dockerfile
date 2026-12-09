@@ -1,8 +1,10 @@
 FROM python:3.13-slim-trixie
+COPY feedback_service/security-prune.py /tmp/security-prune.py
 # Apply Debian security updates before installing application dependencies.
-RUN apt-get update && apt-get upgrade -y && \
+RUN apt-get update && apt-get upgrade -y --no-install-recommends && \
     dpkg --compare-versions "$(dpkg-query -W -f='${Version}' zlib1g)" ge '1:1.3.dfsg+really1.3.1-1+deb13u1' && \
-    rm -rf /var/lib/apt/lists/*
+    python /tmp/security-prune.py \
+    && rm -rf /var/lib/apt/lists/*
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PORT=8080 FEEDBACK_DATABASE=/data/relay.sqlite3
 WORKDIR /app
 COPY feedback_service/requirements.txt /app/requirements.txt

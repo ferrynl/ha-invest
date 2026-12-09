@@ -51,7 +51,7 @@ jobs:
           python -m pip install playwright
           python -m playwright install --with-deps chromium
           python tests/browser_smoke.py
-      - run: docker build portfolio -t aandelen-dashboard:test
+      - run: docker build --pull --no-cache portfolio -t aandelen-dashboard:test
       - name: Verify installed portfolio container and database upgrades offline
         run: >-
           docker run --rm --network none
@@ -98,7 +98,7 @@ jobs:
         run: >-
           docker run --rm --network none aandelen-dashboard:test python -c
           "import fundamentals, duckdb; db=duckdb.connect(); db.execute('LOAD httpfs'); assert fundamentals.supported(('AAPL','NASDAQ','USD'))"
-      - run: docker build -f feedback_service/Dockerfile -t home-invest-feedback:test .
+      - run: docker build --pull --no-cache -f feedback_service/Dockerfile -t home-invest-feedback:test .
       - run: docker run --rm --network none -v "$PWD/tests/smoke_feedback_container.py:/smoke.py:ro" home-invest-feedback:test python /smoke.py
       - name: Export full portfolio CVE report
         uses: aquasecurity/trivy-action@0.35.0
@@ -121,7 +121,9 @@ jobs:
           path: '*-cves.json'
           retention-days: 30
       - name: Prepare compact release CVE evidence
-        run: python scripts/security_cve_summary.py
+        run: |
+          python scripts/security_cve_summary.py
+          python -c "import json; d=json.load(open('security-cves.json')); print('CVE totals:',d['count'],d['severity'],'fixable:',d['fixable']); print('High/critical packages:', sorted({(x['id'],x['package'],x['fixed']) for x in d['items'] if x['severity'] in ('HIGH','CRITICAL')}))"
       - uses: actions/upload-artifact@v4
         with:
           name: release-security-cves
