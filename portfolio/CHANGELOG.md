@@ -1,3 +1,8 @@
+## 0.70.59
+
+- Migreer de portfolio-container naar Debian 13 en installeer beschikbare beveiligingsupdates; controleer minimale herstelde versies voor zlib en SQLite.
+- Groepeer CVE-meldingen per uniek nummer en vermeld per getroffen pakket of een herstelversie bekend is.
+
 ## 0.70.58
 
 - Toon het externe HTTPS-certificaat eenmaal, met leesbare verloopdatum.
