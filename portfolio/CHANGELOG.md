@@ -1,3 +1,9 @@
+## 0.70.62
+
+- Migreer de portfolio- en Feedback-containers naar Alpine Linux om de systeemafhankelijkheden en het aanvalsoppervlak te verminderen.
+- Behoud de bestaande financiële, database-, beveiligings- en opstarttests; verbeter de begrensde Feedback-smoke-test en signaalafhandeling.
+- Actualiseer Trivy naar 0.77.0, controleer de pakketdekking van beide scans en behoud de bestaande beveiligingsgates. Nul bevindingen is geen garantie dat er geen kwetsbaarheden bestaan.
+
 ## 0.70.61
 
 - Gebruik de gedeelde Security Center-kern voor CVE-normalisatie en het auditrapport.

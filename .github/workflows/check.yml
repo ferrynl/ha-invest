@@ -99,18 +99,29 @@ jobs:
           docker run --rm --network none aandelen-dashboard:test python -c
           "import fundamentals, duckdb; db=duckdb.connect(); db.execute('LOAD httpfs'); assert fundamentals.supported(('AAPL','NASDAQ','USD'))"
       - run: docker build --pull --no-cache -f feedback_service/Dockerfile -t home-invest-feedback:test .
-      - run: docker run --rm --network none -v "$PWD/tests/smoke_feedback_container.py:/smoke.py:ro" home-invest-feedback:test python /smoke.py
+      - name: Feedback compatibility
+        timeout-minutes: 3
+        run: |
+          set -euo pipefail
+          docker create --name feedback-compat --init --network none -e PYTHONUNBUFFERED=1 -e PYTHONFAULTHANDLER=1 -v "$PWD/tests/smoke_feedback_container.py:/smoke.py:ro" home-invest-feedback:test python /smoke.py
+          trap 'docker logs feedback-compat || true; docker rm -f feedback-compat >/dev/null 2>&1 || true' EXIT
+          timeout --kill-after=10s 120s docker start -a feedback-compat
+          test "$(docker inspect -f '{{.State.ExitCode}}' feedback-compat)" = 0
       - name: Export full portfolio CVE report
         uses: aquasecurity/trivy-action@0.35.0
         with:
+          version: 'v0.77.0'
           image-ref: aandelen-dashboard:test
+          list-all-pkgs: true
           format: json
           output: portfolio-cves.json
           exit-code: '0'
       - name: Export full feedback CVE report
         uses: aquasecurity/trivy-action@0.35.0
         with:
+          version: 'v0.77.0'
           image-ref: home-invest-feedback:test
+          list-all-pkgs: true
           format: json
           output: feedback-cves.json
           exit-code: '0'
@@ -122,6 +133,17 @@ jobs:
           retention-days: 30
       - name: Prepare compact release CVE evidence
         run: |
+          python - <<'PY'
+          import json
+          for name in ('portfolio-cves.json', 'feedback-cves.json'):
+              report=json.load(open(name))
+              osinfo=report.get('Metadata', {}).get('OS') or {}
+              results=report.get('Results') or []
+              assert osinfo.get('Family') == 'alpine', (name, osinfo)
+              assert not osinfo.get('EOSL'), (name, osinfo)
+              assert any(r.get('Class') == 'os-pkgs' and r.get('Packages') for r in results), (name, 'missing OS package inventory')
+              assert any(r.get('Class') == 'lang-pkgs' and r.get('Packages') for r in results), (name, 'missing language package inventory')
+          PY
           python scripts/security_cve_summary.py
           python -c "import json; d=json.load(open('security-cves.json')); print('CVE totals:',d['count'],d['severity'],'fixable:',d['fixable']); print('High/critical packages:', sorted({(x['id'],x['package'],x['fixed']) for x in d['items'] if x['severity'] in ('HIGH','CRITICAL')}))"
       - uses: actions/upload-artifact@v4
@@ -131,6 +153,7 @@ jobs:
       - name: Scan portfolio container
         uses: aquasecurity/trivy-action@0.35.0
         with:
+          version: 'v0.77.0'
           image-ref: aandelen-dashboard:test
           severity: HIGH,CRITICAL
           ignore-unfixed: true
@@ -138,6 +161,7 @@ jobs:
       - name: Scan feedback container
         uses: aquasecurity/trivy-action@0.35.0
         with:
+          version: 'v0.77.0'
           image-ref: home-invest-feedback:test
           severity: HIGH,CRITICAL
           ignore-unfixed: true

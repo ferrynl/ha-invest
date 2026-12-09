@@ -1,15 +1,11 @@
-FROM python:3.13-slim-trixie
-COPY feedback_service/security-prune.py /tmp/security-prune.py
-# Apply Debian security updates before installing application dependencies.
-RUN apt-get update && apt-get upgrade -y --no-install-recommends && \
-    dpkg --compare-versions "$(dpkg-query -W -f='${Version}' zlib1g)" ge '1:1.3.dfsg+really1.3.1-1+deb13u1' && \
-    python /tmp/security-prune.py \
-    && rm -rf /var/lib/apt/lists/*
+FROM python:3.13-alpine
+RUN apk upgrade --no-cache && apk add --no-cache libstdc++ libgcc
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PORT=8080 FEEDBACK_DATABASE=/data/relay.sqlite3
 WORKDIR /app
 COPY feedback_service/requirements.txt /app/requirements.txt
-RUN pip install --no-cache-dir -r requirements.txt && \
-    groupadd --gid 10001 relay && useradd --uid 10001 --gid relay --no-create-home relay && \
+RUN apk add --no-cache --virtual .build-deps build-base rust cargo openssl-dev libffi-dev && \
+    pip install --no-cache-dir -r requirements.txt && apk del .build-deps && \
+    addgroup -g 10001 relay && adduser -D -H -u 10001 -G relay relay && \
     mkdir /data && chown relay:relay /data
 COPY feedback_service/ /app/feedback_service/
 # Build tooling is not required at runtime; remove vendored libraries and bootstrap wheels.
