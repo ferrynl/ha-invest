@@ -1,5 +1,6 @@
 FROM python:3.13-alpine
 RUN apk upgrade --no-cache && apk add --no-cache libstdc++ libgcc
+LABEL org.opencontainers.image.source="https://github.com/ferrynl/ha-invest"
 WORKDIR /app
 COPY requirements.txt /app/requirements.txt
 RUN apk add --no-cache --virtual .build-deps build-base cmake ninja linux-headers rust cargo openssl-dev libffi-dev && \

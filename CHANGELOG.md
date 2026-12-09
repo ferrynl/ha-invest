@@ -1,5 +1,6 @@
 ## 0.70.62
 
+- Publiceer vooraf gebouwde en geteste AMD64- en ARM64-images via GHCR; Home Assistant downloadt de image in plaats van lokaal te compileren.
 - Migreer de portfolio- en Feedback-containers naar Alpine Linux om de systeemafhankelijkheden en het aanvalsoppervlak te verminderen.
 - Behoud de bestaande financiële, database-, beveiligings- en opstarttests; verbeter de begrensde Feedback-smoke-test en signaalafhandeling.
 - Actualiseer Trivy naar 0.77.0, controleer de pakketdekking van beide scans en behoud de bestaande beveiligingsgates. Nul bevindingen is geen garantie dat er geen kwetsbaarheden bestaan.

@@ -166,8 +166,68 @@ jobs:
           severity: HIGH,CRITICAL
           ignore-unfixed: true
           exit-code: '1'
-  release:
+  images:
     needs: tests
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Prepare version
+        run: python scripts/release_notes.py
+      - name: Build native image
+        run: docker build --pull --no-cache -t home-invest-native:test portfolio
+      - name: Verify native financial and database compatibility
+        run: |
+          docker run --rm --network none -e PYTHONPATH=/app -v "$PWD/tests:/tests:ro" home-invest-native:test sh -ec 'cd /tests; python -m unittest -v test_release_reliability test_broker_reconciliation test_european_broker_imports test_conversions test_corporate_actions test_charges test_dividend_dashboard test_forex'
+          docker run --rm --network none home-invest-native:test python -c "import fundamentals, duckdb; db=duckdb.connect(); db.execute('LOAD httpfs'); assert fundamentals.supported(('AAPL','NASDAQ','USD'))"
+      - name: Verify native startup
+        run: |
+          container=$(docker run -d --network none home-invest-native:test)
+          trap 'docker logs "$container"; docker rm -f "$container" >/dev/null' EXIT
+          for i in $(seq 1 60); do
+            if docker exec "$container" python -c "import urllib.request; assert urllib.request.urlopen('http://127.0.0.1:8099/',timeout=2).status==200"; then exit 0; fi
+            sleep 1
+          done
+          exit 1
+      - name: Scan native image
+        uses: aquasecurity/trivy-action@0.35.0
+        with:
+          version: 'v0.77.0'
+          image-ref: home-invest-native:test
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+      - name: Publish and verify anonymous image access
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARCH: ${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+          image="ghcr.io/ferrynl/home-invest-${ARCH}:${APP_VERSION}"
+          echo "$GH_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker tag home-invest-native:test "$image"
+          docker push "$image"
+          docker logout ghcr.io
+          docker image rm "$image"
+          docker pull "$image"
+          test "$(docker image inspect -f '{{.Architecture}}' "$image")" = "$(if [ "$ARCH" = aarch64 ]; then echo arm64; else echo amd64; fi)"
+  release:
+    needs: [tests, images]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
