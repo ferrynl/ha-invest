@@ -285,7 +285,7 @@ $('security-export').addEventListener('click',async()=>{
   const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));
   const link=document.createElement('a');link.href=url;link.download='home-invest-security-'+new Date().toISOString().slice(0,10)+'.json';
   document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
-  $('security-export-status').textContent=ui(report.completeness.local&&report.completeness.cves?'OK':'Controle onvolledig');
+  $('security-export-status').textContent=(report.completeness.local&&report.completeness.cves?ui('OK'):ui('Controle onvolledig'));
  }catch{if(accessSession?.user?.role==='admin')$('security-export-status').textContent=ui('Controle mislukt');}
  finally{button.disabled=false;}
 });
