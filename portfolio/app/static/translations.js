@@ -10829,5 +10829,15 @@ const UI_TRANSLATIONS = {
     "nl": "Extern HTTPS-certificaat",
     "en": "External HTTPS certificate",
     "es": "Certificado HTTPS externo"
+  },
+  "Beschikbare herstelversie": {
+    "nl": "Beschikbare herstelversie",
+    "en": "Fix version available",
+    "es": "Versión corregida disponible"
+  },
+  "Geen bekende herstelversie": {
+    "nl": "Geen bekende herstelversie",
+    "en": "No known fix version",
+    "es": "Sin versión corregida conocida"
   }
 };
