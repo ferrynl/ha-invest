@@ -1,0 +1,70 @@
+name: Runtime security comparison
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '**/Dockerfile*'
+      - '.github/workflows/runtime-security-comparison.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - variant: debian-portfolio
+            dockerfile: portfolio/Dockerfile
+            context: portfolio
+            service: portfolio
+          - variant: alpine-portfolio
+            dockerfile: portfolio/Dockerfile.alpine
+            context: portfolio
+            service: portfolio
+          - variant: debian-feedback
+            dockerfile: feedback_service/Dockerfile
+            context: .
+            service: feedback
+          - variant: alpine-feedback
+            dockerfile: feedback_service/Dockerfile.alpine
+            context: .
+            service: feedback
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build candidate
+        run: docker build --pull --no-cache -f "${{ matrix.dockerfile }}" -t runtime-candidate:test "${{ matrix.context }}"
+      - name: Scan all severities
+        uses: aquasecurity/trivy-action@0.35.0
+        with:
+          image-ref: runtime-candidate:test
+          format: json
+          output: runtime-cves.json
+          exit-code: '0'
+      - name: Print security totals
+        run: |
+          python - <<'PY'
+          import json
+          from collections import Counter
+          data = json.load(open('runtime-cves.json'))
+          rows = [v for r in data.get('Results') or [] for v in r.get('Vulnerabilities') or []]
+          print('Severity:', dict(Counter(v.get('Severity') for v in rows)))
+          print('Fixable:', sum(bool(v.get('FixedVersion')) for v in rows))
+          print('High/critical:', sorted({(v.get('VulnerabilityID'), v.get('PkgName'), v.get('FixedVersion') or '') for v in rows if v.get('Severity') in ('HIGH', 'CRITICAL')}))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: runtime-${{ matrix.variant }}
+          path: runtime-cves.json
+      - name: Portfolio compatibility and database migration
+        if: matrix.service == 'portfolio'
+        run: |
+          docker run --rm --network none -e PYTHONPATH=/app -v "$PWD/tests:/tests:ro" runtime-candidate:test python -m unittest discover -s /tests -p test_release_reliability.py -v
+          docker run --rm --network none -e PYTHONPATH=/app -v "$PWD/tests:/tests:ro" runtime-candidate:test sh -ec 'cd /tests; python -m unittest -v test_broker_reconciliation test_european_broker_imports test_conversions test_corporate_actions test_charges test_dividend_dashboard test_forex'
+          docker run --rm --network none runtime-candidate:test python -c "import sqlite3, cryptography, duckdb; print(sqlite3.sqlite_version); db=duckdb.connect(); db.execute('LOAD httpfs')"
+      - name: Feedback compatibility
+        if: matrix.service == 'feedback'
+        run: docker run --rm --network none -v "$PWD/tests/smoke_feedback_container.py:/smoke.py:ro" runtime-candidate:test python /smoke.py
