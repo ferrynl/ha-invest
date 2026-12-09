@@ -1,3 +1,9 @@
+## 0.70.61
+
+- Voeg een beheerder-only JSON-export toe aan Security Center met alle CVE-bevindingen, scanmetadata, lokale beveiligingscontroles en certificaatstatus, zonder portefeuillegegevens of inloggegevens.
+- Geef onvolledige rapporten expliciet aan; test downloaden en privacy in de browser.
+- Behoud de bestaande Debian-runtime; experimentele runtimevergelijking blijft een afzonderlijk traject.
+
 ## 0.70.60
 
 - Bouw beide containers opnieuw met actuele basisimages en beveiligingsupdates, zonder Docker-buildcache.
