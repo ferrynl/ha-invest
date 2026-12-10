@@ -109,7 +109,7 @@ jobs:
           timeout --kill-after=10s 120s docker start -a feedback-compat
           test "$(docker inspect -f '{{.State.ExitCode}}' feedback-compat)" = 0
       - name: Export full portfolio CVE report
-        uses: aquasecurity/trivy-action@0.35.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           version: 'v0.77.0'
           image-ref: aandelen-dashboard:test
@@ -118,7 +118,7 @@ jobs:
           output: portfolio-cves.json
           exit-code: '0'
       - name: Export full feedback CVE report
-        uses: aquasecurity/trivy-action@0.35.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           version: 'v0.77.0'
           image-ref: home-invest-feedback:test
@@ -152,7 +152,7 @@ jobs:
           name: release-security-cves
           path: security-cves.json
       - name: Scan portfolio container
-        uses: aquasecurity/trivy-action@0.35.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           version: 'v0.77.0'
           image-ref: aandelen-dashboard:test
@@ -160,7 +160,7 @@ jobs:
           ignore-unfixed: true
           exit-code: '1'
       - name: Scan feedback container
-        uses: aquasecurity/trivy-action@0.35.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           version: 'v0.77.0'
           image-ref: home-invest-feedback:test
@@ -234,7 +234,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
       - name: Scan native image
-        uses: aquasecurity/trivy-action@0.35.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           version: 'v0.77.0'
           image-ref: home-invest-native:test
