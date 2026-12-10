@@ -24,6 +24,10 @@ def main():
     assert headers.get('X-Content-Type-Options') == 'nosniff'
     assert headers.get('Content-Security-Policy')
     assert headers.get('Referrer-Policy')
+    assert headers.get('X-Frame-Options') == 'SAMEORIGIN'
+    assert "frame-ancestors 'self'" in headers['Content-Security-Policy']
+    assert 'camera=()' in headers['Permissions-Policy']
+    assert headers.get('Server') == 'HomeInvest'
     import secrets
     password = secrets.token_urlsafe(32)
     status, _, _ = request('/api/auth/enable', {'username': 'securityadmin', 'password': password})

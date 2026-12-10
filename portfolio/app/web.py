@@ -84,6 +84,11 @@ def make_handler(store,auth,cache,status,interval,refresh_lock,refresh_requested
     assets['/country-map.js']=('country-map.js','text/javascript; charset=utf-8')
     class Handler(BaseHTTPRequestHandler):
         timeout = 15
+        server_version = 'HomeInvest'
+        sys_version = ''
+
+        def version_string(self):
+            return self.server_version
 
         def log_message(self,*_):pass
         def token(self):
@@ -113,7 +118,9 @@ def make_handler(store,auth,cache,status,interval,refresh_lock,refresh_requested
             if compressed:self.send_header('Content-Encoding','gzip')
             self.send_header('X-Content-Type-Options','nosniff')
             self.send_header('Referrer-Policy','same-origin')
-            self.send_header('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'")
+            self.send_header('X-Frame-Options','SAMEORIGIN')
+            self.send_header('Permissions-Policy','camera=(), microphone=(), geolocation=()')
+            self.send_header('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'")
             if digest:self.send_header('ETag',digest)
             if filename:self.send_header('Content-Disposition',f'attachment; filename="{filename}"')
             if cookie:self.send_header('Set-Cookie',cookie)
