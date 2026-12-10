@@ -198,13 +198,41 @@ jobs:
           docker run --rm --network none home-invest-native:test python -c "import fundamentals, duckdb; db=duckdb.connect(); db.execute('LOAD httpfs'); assert fundamentals.supported(('AAPL','NASDAQ','USD'))"
       - name: Verify native startup
         run: |
+          set -euo pipefail
+          start=$(date +%s%N)
           container=$(docker run -d --network none home-invest-native:test)
           trap 'docker logs "$container"; docker rm -f "$container" >/dev/null' EXIT
+          ready=0
           for i in $(seq 1 60); do
-            if docker exec "$container" python -c "import urllib.request; assert urllib.request.urlopen('http://127.0.0.1:8099/',timeout=2).status==200"; then exit 0; fi
+            if docker exec "$container" python -c "import urllib.request; assert urllib.request.urlopen('http://127.0.0.1:8099/',timeout=2).status==200"; then ready=1; break; fi
             sleep 1
           done
-          exit 1
+          test "$ready" = 1
+          export STARTUP_MS="$(( ($(date +%s%N)-start)/1000000 ))"
+          export IMAGE_BYTES="$(docker image inspect home-invest-native:test --format '{{.Size}}')"
+          export IMAGE_ID="$(docker image inspect home-invest-native:test --format '{{.Id}}')"
+          for i in $(seq 1 5); do
+            docker stats --no-stream --format '{{json .}}' "$container" >> performance-samples.jsonl
+            sleep 1
+          done
+          python - <<'PY'
+          import json, os
+          samples = [json.loads(line) for line in open("performance-samples.jsonl")]
+          fields = ("CPUPerc", "MemUsage", "MemPerc", "NetIO", "BlockIO", "PIDs")
+          report = dict(schema=1, startup_ms=int(os.environ["STARTUP_MS"]),
+                        image_bytes=int(os.environ["IMAGE_BYTES"]), image_id=os.environ["IMAGE_ID"],
+                        samples=[{k: row[k] for k in fields} for row in samples],
+                        scope="isolated native CI startup, idle samples")
+          with open("performance.json", "w") as out:
+              json.dump(report, out, indent=2)
+          print(json.dumps(report, indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: performance-${{ matrix.arch }}
+          path: performance.json
+          if-no-files-found: error
+          retention-days: 30
       - name: Scan native image
         uses: aquasecurity/trivy-action@0.35.0
         with:
@@ -220,6 +248,12 @@ jobs:
         run: |
           set -euo pipefail
           image="ghcr.io/ferrynl/home-invest-${ARCH}:${APP_VERSION}"
+          if gh release view "v$APP_VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Existing stable release; no image overwrite."
+            docker pull "$image"
+            test "$(docker image inspect -f '{{.Architecture}}' "$image")" = "$(if [ "$ARCH" = aarch64 ]; then echo arm64; else echo amd64; fi)"
+            exit 0
+          fi
           echo "$GH_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
           docker tag home-invest-native:test "$image"
           docker push "$image"
