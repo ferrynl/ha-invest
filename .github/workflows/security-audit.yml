@@ -3,6 +3,8 @@ on:
   schedule:
     - cron: '41 4 * * *'
   workflow_dispatch:
+  push:
+    branches: [main]
   pull_request:
     branches: [main]
 permissions:
@@ -15,8 +17,12 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          persist-credentials: false
       - name: Scan Git history for secrets
         run: docker run --rm -v "$PWD:/repo:ro" ghcr.io/gitleaks/gitleaks:v8.24.3 git /repo --redact=100 --no-banner
+      - name: Scan source for insecure patterns
+        run: |
+          docker run --rm -v "$PWD:/src:ro" -w /src semgrep/semgrep semgrep scan --config p/python --config p/javascript --config p/owasp-top-ten --severity ERROR --error --metrics off portfolio/app feedback_service
       - name: Build isolated test application
         run: docker build portfolio -t home-invest-security:test
       - name: Generate SBOM
@@ -46,7 +52,7 @@ jobs:
         run: |
           mkdir -p zap-report
           chmod 777 zap-report
-          docker run --rm --network security-test -v "$PWD/zap-report:/zap/wrk" ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t http://security-app:8099/ -J zap.json -r zap.html -I
+          docker run --rm --network security-test -v "$PWD/zap-report:/zap/wrk" ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t http://security-app:8099/ -J zap.json -r zap.html
       - uses: actions/upload-artifact@v4
         if: always()
         with:
