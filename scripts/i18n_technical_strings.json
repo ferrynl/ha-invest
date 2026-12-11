@@ -1840,6 +1840,10 @@
     "LOW",
     "UNKNOWN",
     " d",
-    " CVE · "
+    " CVE · ",
+    "security-export",
+    "security-export-status",
+    "home-invest-security-",
+    ".json"
   ]
 }
