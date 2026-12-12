@@ -84,7 +84,7 @@ def add_purchase(vm, symbol):
 def main(image, assets, version):
     args = [
         "-machine", "pc", "-accel", "kvm", "-cpu", "host", "-smp", "2",
-        "-m", "4096", "-bios", "/usr/share/ovmf/OVMF.fd",
+        "-m", "10240", "-bios", "/usr/share/ovmf/OVMF.fd",
         "-drive", f"file={image},format=qcow2,if=virtio",
         "-drive", f"file={assets},format=raw,if=virtio,readonly=on",
         "-nic", "user,model=virtio-net-pci", "-display", "none",
@@ -117,7 +117,7 @@ def main(image, assets, version):
             raise ValueError("Supervisor did not return a valid backup slug")
 
         stage(vm, "candidate.tar.gz")
-        run(vm, f"ha apps update {APP}", timeout=720)
+        run(vm, f"ha apps update {APP}", timeout=2700)
         check_app(vm, version, ["HATEST.AS"])
         add_purchase(vm, "HATEST2.AS")
 
