@@ -309,8 +309,9 @@ async function loadSecurityAudits(){
   for(const workflow of ['check.yml','codeql.yml','security-audit.yml','passkey-tests.yml']){
    const item=data.checks.find(check=>check.key===workflow)||{key:workflow,status:'unknown',detail:''};
    const card=healthCheckElement(item);const link=document.createElement('a');
-   const path=item.run_id?'runs/'+item.run_id:'workflows/'+workflow;
-   link.href='https://github.com/ferrynl/ha-invest/actions/'+path;link.target='_blank';link.rel='noopener noreferrer';link.textContent='GitHub Actions';card.append(link);target.append(card);
+   link.href=item.run_id?'https://github.com/ferrynl/ha-invest/actions/runs/'+item.run_id
+    :'https://github.com/ferrynl/ha-invest/actions/workflows/'+workflow;
+   link.target='_blank';link.rel='noopener noreferrer';link.textContent='GitHub Actions';card.append(link);target.append(card);
   }
  }catch{if(request===securityAuditRequest){target.textContent=ui('Controle mislukt');$('security-certificate').append(healthCheckElement({key:'security_external_https',status:'unknown',detail:''}));$('security-cve-results').textContent=ui('Onbekend');}}
 }
