@@ -306,11 +306,13 @@ async function loadSecurityAudits(){
   if(data.cves){
    securityCves=data.cves;$('security-cve-filters').hidden=false;renderSecurityCves();
   }else $('security-cve-results').append(healthCheckElement({key:'CVE',status:'unknown',detail:ui('Onbekend')}));
-  for(const item of data.checks){
+  for(const workflow of ['check.yml','codeql.yml','security-audit.yml','passkey-tests.yml']){
+   const item=data.checks.find(check=>check.key===workflow)||{key:workflow,status:'unknown',detail:''};
    const card=healthCheckElement(item);const link=document.createElement('a');
-   link.href='https://github.com/ferrynl/ha-invest/actions/runs/'+item.run_id;link.target='_blank';link.rel='noopener noreferrer';link.textContent='GitHub Actions';card.append(link);target.append(card);
+   link.href=item.run_id?'https://github.com/ferrynl/ha-invest/actions/runs/'+item.run_id
+    :'https://github.com/ferrynl/ha-invest/actions/workflows/'+workflow;
+   link.target='_blank';link.rel='noopener noreferrer';link.textContent='GitHub Actions';card.append(link);target.append(card);
   }
-  if(!data.checks.length)target.append(healthCheckElement({key:'GitHub Actions',status:'unknown',detail:ui('Onbekend')}));
  }catch{if(request===securityAuditRequest){target.textContent=ui('Controle mislukt');$('security-certificate').append(healthCheckElement({key:'security_external_https',status:'unknown',detail:''}));$('security-cve-results').textContent=ui('Onbekend');}}
 }
 

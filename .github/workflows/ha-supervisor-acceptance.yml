@@ -13,13 +13,13 @@ permissions:
 jobs:
   supervisor:
     runs-on: ubuntu-22.04
-    timeout-minutes: 40
+    timeout-minutes: 70
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.13'
       - name: Install QEMU and test dependencies
@@ -42,7 +42,16 @@ jobs:
           assets="$RUNNER_TEMP/home-invest-acceptance"
           mkdir "$assets"
           git archive --format=tar.gz -o "$assets/previous.tar.gz" v0.70.49 portfolio
-          tar -czf "$assets/candidate.tar.gz" portfolio
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            # The release workflow publishes the registry image only after merging.
+            fixture="$RUNNER_TEMP/home-invest-pr"
+            mkdir -p "$fixture"
+            cp -a portfolio "$fixture/"
+            sed -i '/^image:/d' "$fixture/portfolio/config.yaml"
+            tar -C "$fixture" -czf "$assets/candidate.tar.gz" portfolio
+          else
+            tar -czf "$assets/candidate.tar.gz" portfolio
+          fi
           version=$(sed -n 's/^version: "\([^"]*\)"$/\1/p' portfolio/config.yaml)
           test -n "$version"
           disk="$RUNNER_TEMP/home-invest-fixtures.img"

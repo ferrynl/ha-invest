@@ -38,14 +38,16 @@ def _report(bucket):
     for workflow in WORKFLOWS:
         try:
             runs = fetch('actions/workflows/' + workflow + '/runs?head_sha=' + sha + '&per_page=5')['workflow_runs']
-            for run in runs:
-                if run.get('head_sha') != sha:
-                    continue
-                stamp = datetime.fromisoformat(run['updated_at'].replace('Z', '+00:00'))
-                conclusion = run.get('conclusion')
-                status = 'error' if conclusion == 'failure' else 'ok' if conclusion == 'success' else 'unknown'
-                result.append({'key': workflow, 'status': status, 'detail': stamp.isoformat(),
-                               'run_id': str(int(run['id']))})
+            matching = [run for run in runs if run.get('head_sha') == sha]
+            run = next((run for run in matching if run.get('event') == 'push'), None)
+            if run is None:
+                run = next(iter(matching), None)
+            if run is None:
+                continue
+            stamp = datetime.fromisoformat(run['updated_at'].replace('Z', '+00:00'))
+            item = {'key': workflow, 'detail': stamp.isoformat(), 'run_id': str(int(run['id']))}
+            item.update(workflow_status(run))
+            result.append(item)
         except (OSError, ValueError, KeyError, TypeError):
             continue
     try:
@@ -53,6 +55,49 @@ def _report(bucket):
     except (OSError, ValueError, KeyError, TypeError):
         cves = None
     return {'version': APP_VERSION, 'checks': result, 'cves': cves, 'certificate': certificate(bucket)}
+
+
+def workflow_status(run):
+    conclusion = run.get('conclusion')
+    if conclusion in {'failure', 'timed_out', 'action_required', 'startup_failure'}:
+        return {'status': 'error'}
+    if conclusion != 'success':
+        return {'status': 'unknown'}
+
+    try:
+        suite_id = int(run['check_suite_id'])
+        suite = fetch(f'check-suites/{suite_id}/check-runs?per_page=100')
+        jobs = suite['check_runs']
+        if not jobs or len(jobs) < suite['total_count']:
+            return {'status': 'unknown'}
+
+        status = 'ok'
+        messages = []
+        complete = True
+        for job in jobs:
+            try:
+                count = job['output']['annotations_count']
+                if not count:
+                    continue
+                job_id = int(job['id'])
+                annotations = fetch(f'check-runs/{job_id}/annotations?per_page=100')
+                complete = complete and len(annotations) >= count
+                for annotation in annotations:
+                    level = annotation['annotation_level']
+                    if level == 'failure':
+                        status = 'error'
+                    elif level == 'warning' and status == 'ok':
+                        status = 'warning'
+                    if level in {'failure', 'warning'}:
+                        message = ' '.join(annotation['message'].split())[:500]
+                        if message and message not in messages and len(messages) < 10:
+                            messages.append(message)
+            except (OSError, ValueError, KeyError, TypeError):
+                complete = False
+        return {'status': 'unknown' if status == 'ok' and not complete else status,
+                'examples': messages}
+    except (OSError, ValueError, KeyError, TypeError):
+        return {'status': 'unknown'}
 
 
 @lru_cache(maxsize=2)

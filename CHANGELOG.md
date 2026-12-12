@@ -1,3 +1,8 @@
+## 0.70.63
+
+- Werk GitHub Actions bij naar actuele releases met een ondersteunde Node.js-runtime en pin de Actions op vaste commits. Laat Dependabot dagelijks controleren op nieuwe versies van Actions.
+- Toon GitHub Actions-waarschuwingen en fouten in het Security Center, ook als de workflow slaagt. Toon de status als onbekend wanneer GitHub onvoldoende gegevens teruggeeft en gebruik één kaart per workflow.
+
 ## 0.70.62
 
 - Publiceer vooraf gebouwde en geteste AMD64- en ARM64-images via GHCR; Home Assistant downloadt de image in plaats van lokaal te compileren.
