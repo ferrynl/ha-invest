@@ -81,7 +81,7 @@ def add_purchase(vm, symbol):
     in_app(vm, f"from storage import Store; Store('/data').add({data!r})")
 
 
-def main(image, assets, version):
+def main(image, assets, version, revision):
     args = [
         "-machine", "pc", "-accel", "kvm", "-cpu", "host", "-smp", "2",
         "-m", "4096", "-bios", "/usr/share/ovmf/OVMF.fd",
@@ -116,9 +116,18 @@ def main(image, assets, version):
         if not re.fullmatch(r"[0-9a-f]{8}", slug):
             raise ValueError("Supervisor did not return a valid backup slug")
 
+        candidate_image = f"127.0.0.1:5000/home-invest-acceptance-amd64:{version}"
+        run(vm, "docker load -i /tmp/home-invest-tests/images.tar.gz", timeout=420)
+        run(vm, "docker run -d --name acceptance-registry -p 127.0.0.1:5000:5000 registry:3.0.0")
+        wait_until(vm, "docker exec acceptance-registry wget -q -O /dev/null http://127.0.0.1:5000/v2/")
+        run(vm, f"docker push {candidate_image}", timeout=420)
         stage(vm, "candidate.tar.gz")
         run(vm, f"ha apps update {APP}", timeout=720)
         check_app(vm, version, ["HATEST.AS"])
+        revision_query = '{{index .Config.Labels "org.opencontainers.image.revision"}}'
+        running_revision = run(vm, f"docker inspect -f {shlex.quote(revision_query)} {CONTAINER}")
+        if running_revision.strip() != revision:
+            raise RuntimeError("Supervisor did not start the candidate checkout image")
         add_purchase(vm, "HATEST2.AS")
 
         stage(vm, "previous.tar.gz")
@@ -131,4 +140,4 @@ def main(image, assets, version):
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve(), sys.argv[3])
+    main(Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve(), sys.argv[3], sys.argv[4])

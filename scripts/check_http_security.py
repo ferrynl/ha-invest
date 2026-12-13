@@ -61,7 +61,27 @@ def main():
     cookie = headers['Set-Cookie']
     for flag in ('HttpOnly', 'SameSite=Strict', 'Secure'):
         assert flag in cookie, flag
-    assert request('/api/settings', {}, {'Cookie': cookie.split(';', 1)[0]})[0] == 403
+    session_cookie = cookie.split(';', 1)[0]
+    assert request('/api/settings', {}, {'Cookie': session_cookie})[0] == 403
+    origin = 'https://another-origin.invalid'
+    form = Request(BASE + '/api/settings', data=b'refresh_minutes=5', headers={
+        'Cookie': session_cookie, 'Origin': origin,
+        'Content-Type': 'application/x-www-form-urlencoded',
+    })
+    try:
+        with urlopen(form, timeout=15):
+            raise AssertionError('Cross-origin form was accepted')
+    except HTTPError as error:
+        assert error.code == 403
+    preflight = Request(BASE + '/api/settings', method='OPTIONS', headers={
+        'Origin': origin, 'Access-Control-Request-Method': 'POST',
+        'Access-Control-Request-Headers': 'X-Portfolio-Request',
+    })
+    try:
+        with urlopen(preflight, timeout=15) as result:
+            assert not result.headers.get('Access-Control-Allow-Origin')
+    except HTTPError as error:
+        assert not error.headers.get('Access-Control-Allow-Origin')
     print('HTTP authentication, private files, CSRF, headers and cookies passed')
 
 

@@ -1,4 +1,3 @@
-/* Reports retain broker scoping from state and keep currencies separate. */
 var ui=globalThis.HomeInvestTranslate||((value)=>value);
 function reportKey(p){return JSON.stringify([p.symbol,p.exchange,p.native_currency||p.currency]);}
 function reportNumber(value){return (typeof value==='number'||typeof value==='string'&&value.trim()!=='')&&Number.isFinite(Number(value));}

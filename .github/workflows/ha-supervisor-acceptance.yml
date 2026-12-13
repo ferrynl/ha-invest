@@ -17,7 +17,7 @@ permissions:
 jobs:
   supervisor:
     runs-on: ubuntu-22.04
-    timeout-minutes: 40
+    timeout-minutes: 70
     steps:
       - uses: actions/checkout@v4
         with:
@@ -46,14 +46,19 @@ jobs:
           assets="$RUNNER_TEMP/home-invest-acceptance"
           mkdir "$assets"
           git archive --format=tar.gz -o "$assets/previous.tar.gz" v0.70.49 portfolio
-          candidate=$(mktemp -d)
-          cp -a portfolio "$candidate/portfolio"
-          # Build the checkout under test instead of pulling the published version.
-          sed -i '/^image:/d' "$candidate/portfolio/config.yaml"
-          tar -czf "$assets/candidate.tar.gz" -C "$candidate" portfolio
           version=$(sed -n 's/^version: "\([^"]*\)"$/\1/p' portfolio/config.yaml)
-          test -n "$version"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          candidate_image="127.0.0.1:5000/home-invest-acceptance-amd64:$version"
+          docker build --label "org.opencontainers.image.revision=$GITHUB_SHA" -t "$candidate_image" portfolio
+          docker pull registry:3.0.0
+          docker save "$candidate_image" registry:3.0.0 | gzip -1 > "$assets/images.tar.gz"
+          candidate=$(mktemp -d)
+          mkdir "$candidate/portfolio"
+          sed 's|^image:.*|image: 127.0.0.1:5000/home-invest-acceptance-{arch}|' \
+            portfolio/config.yaml > "$candidate/portfolio/config.yaml"
+          tar -czf "$assets/candidate.tar.gz" -C "$candidate" portfolio
           disk="$RUNNER_TEMP/home-invest-fixtures.img"
-          truncate -s 256M "$disk"
+          size=$(du -sm "$assets" | cut -f1)
+          truncate -s "$((size + size / 5 + 96))M" "$disk"
           mkfs.ext4 -q -d "$assets" "$disk"
-          python tests/ha_supervisor_acceptance.py "$RUNNER_TEMP/haos.qcow2" "$disk" "$version"
+          python tests/ha_supervisor_acceptance.py "$RUNNER_TEMP/haos.qcow2" "$disk" "$version" "$GITHUB_SHA"
