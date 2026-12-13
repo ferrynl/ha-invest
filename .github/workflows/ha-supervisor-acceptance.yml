@@ -5,6 +5,10 @@ on:
     paths:
       - '.github/workflows/ha-supervisor-acceptance.yml'
       - 'tests/ha_supervisor_acceptance.py'
+      - 'portfolio/app/**'
+      - 'portfolio/config.yaml'
+      - 'portfolio/Dockerfile'
+      - 'portfolio/requirements.txt'
   workflow_dispatch:
 
 permissions:
@@ -42,7 +46,11 @@ jobs:
           assets="$RUNNER_TEMP/home-invest-acceptance"
           mkdir "$assets"
           git archive --format=tar.gz -o "$assets/previous.tar.gz" v0.70.49 portfolio
-          tar -czf "$assets/candidate.tar.gz" portfolio
+          candidate=$(mktemp -d)
+          cp -a portfolio "$candidate/portfolio"
+          # Build the checkout under test instead of pulling the published version.
+          sed -i '/^image:/d' "$candidate/portfolio/config.yaml"
+          tar -czf "$assets/candidate.tar.gz" -C "$candidate" portfolio
           version=$(sed -n 's/^version: "\([^"]*\)"$/\1/p' portfolio/config.yaml)
           test -n "$version"
           disk="$RUNNER_TEMP/home-invest-fixtures.img"
