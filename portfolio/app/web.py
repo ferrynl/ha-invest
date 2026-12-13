@@ -509,9 +509,29 @@ def make_handler(store,auth,cache,status,interval,refresh_lock,refresh_requested
                         if key not in seen:
                             seen.add(key)
                             results.append(row)
-                results.sort(key=lambda row: row['symbol'].upper() != ticker)
+                # Yahoo's search index can omit an exact ticker that its chart API knows.
+                direct_symbol = {'MNST': 'MNST', 'RYA': 'RYA.IR'}.get(ticker)
+                if direct_symbol is None and re.fullmatch(r'[A-Z0-9-]{1,15}\.[A-Z]{1,3}', ticker):
+                    direct_symbol = ticker
+                if direct_symbol and not any(
+                    row['symbol'].upper() == direct_symbol or
+                    quote_symbol(row['symbol'].upper(), row['exchange']) == direct_symbol
+                    for row in results
+                ):
+                    try:
+                        resolved = resolve_listing(direct_symbol,store=store)
+                    except (ValueError, KeyError, IndexError, TypeError):
+                        pass
+                    except Exception:
+                        failed = True
+                    else:
+                        results.append(resolved)
+                results.sort(key=lambda row: row['symbol'].upper() not in (ticker, direct_symbol))
                 if failed and not results:
                     return self.respond({'error':'Zoeken bij Yahoo lukt nu niet. Probeer het opnieuw.'},502)
+                if not results:
+                    return self.respond({'results': [], 'hint':
+                        'Geen notering gevonden. Zoek op ISIN, bedrijfsnaam of ticker met beurssuffix.'})
                 return self.respond({'results':results})
             self.respond({'error':'Niet gevonden'},404)
         def do_POST(self):

@@ -133,6 +133,26 @@ class HttpTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(json.loads(body)['results'], [exact, alternate])
 
+    def test_search_falls_back_to_the_exact_dublin_listing(self):
+        ads = dict(name='Ryanair ADS', symbol='RYAAY', exchange='NASDAQ', currency='USD')
+        dublin = dict(name='Ryanair', symbol='RYA.IR', exchange='DUBLIN', currency='EUR')
+        with (
+            patch('web.search_stocks', return_value=[ads]),
+            patch('web.resolve_listing', return_value=dublin) as resolve,
+        ):
+            status, body, _ = self.request('GET', '/api/search?q=RYA')
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(body)['results'], [dublin, ads])
+        resolve.assert_called_once_with('RYA.IR', store=self.module.store)
+
+    def test_unverified_ticker_reports_how_to_find_the_listing(self):
+        with patch('web.search_stocks', return_value=[]), patch('web.resolve_listing') as resolve:
+            status, body, _ = self.request('GET', '/api/search?q=NEM1')
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(body)['results'], [])
+        self.assertIn('ISIN', json.loads(body)['hint'])
+        resolve.assert_not_called()
+
     def test_search_validation_and_provider_failure(self):
         self.assertEqual(self.request('GET', '/api/search?q=a')[0], 400)
         self.assertEqual(self.request('GET', '/api/listing?symbol=bad%20symbol')[0],400)
