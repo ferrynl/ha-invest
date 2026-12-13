@@ -37,8 +37,6 @@ CATALOGUE={
  'DE0007030009':['RHM.DE'],
  'KYG9830T1067':['3CP.F'],
  'US02079K3059':['ABEA.DE','ABEA.F','GOOGL'],
- # Newmont common shares: live.deutsche-boerse.com/equity/newmont-mining-corp.
- 'US6516391066':['NMM.DE','NMM.F','NEM'],
  'US02919L8853':['AREB'],
  'CA29668H7085':['EPIX'],
  'NL0009272756':['TMX.AS'],
@@ -54,6 +52,7 @@ CATALOGUE={
  'IE00BYVTMV98':['EQGB.L'],
 }
 
+# Newmont common shares: live.deutsche-boerse.com/equity/newmont-mining-corp.
 # NEM1 is accepted as a search alias for the user's confirmed Newmont ISIN.
 # These are choices in the search UI. Selecting one still validates chart metadata.
 NEWMONT_SHARE_LISTINGS = (
