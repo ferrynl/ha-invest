@@ -157,12 +157,11 @@ class HttpTests(unittest.TestCase):
                 )
                 search.assert_not_called()
 
-    def test_unverified_ticker_reports_how_to_find_the_listing(self):
+    def test_unverified_ticker_stays_unresolved(self):
         with patch('web.search_stocks', return_value=[]), patch('web.resolve_listing') as resolve:
             status, body, _ = self.request('GET', '/api/search?q=ZZUNKNOWN')
         self.assertEqual(status, 200)
         self.assertEqual(json.loads(body)['results'], [])
-        self.assertIn('ISIN', json.loads(body)['hint'])
         resolve.assert_not_called()
 
     def test_search_validation_and_provider_failure(self):

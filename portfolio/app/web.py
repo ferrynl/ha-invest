@@ -531,9 +531,6 @@ def make_handler(store,auth,cache,status,interval,refresh_lock,refresh_requested
                 results.sort(key=lambda row: row['symbol'].upper() not in (ticker, direct_symbol))
                 if failed and not results:
                     return self.respond({'error':'Zoeken bij Yahoo lukt nu niet. Probeer het opnieuw.'},502)
-                if not results:
-                    return self.respond({'results': [], 'hint':
-                        'Geen notering gevonden. Zoek op ISIN, bedrijfsnaam of ticker met beurssuffix.'})
                 return self.respond({'results':results})
             self.respond({'error':'Niet gevonden'},404)
         def do_POST(self):
