@@ -37,6 +37,8 @@ CATALOGUE={
  'DE0007030009':['RHM.DE'],
  'KYG9830T1067':['3CP.F'],
  'US02079K3059':['ABEA.DE','ABEA.F','GOOGL'],
+ # Newmont common shares: live.deutsche-boerse.com/equity/newmont-mining-corp.
+ 'US6516391066':['NMM.DE','NMM.F','NEM'],
  'US02919L8853':['AREB'],
  'CA29668H7085':['EPIX'],
  'NL0009272756':['TMX.AS'],
@@ -51,6 +53,14 @@ CATALOGUE={
  'IE00BK5BR733':['VFEA.DE','VFEA.MI','VFEA.L'],
  'IE00BYVTMV98':['EQGB.L'],
 }
+
+# NEM1 is accepted as a search alias for the user's confirmed Newmont ISIN.
+# These are choices in the search UI. Selecting one still validates chart metadata.
+NEWMONT_SHARE_LISTINGS = (
+    dict(symbol='NMM.DE', exchange='XETRA', currency='EUR', name='Newmont Corporation'),
+    dict(symbol='NMM.F', exchange='FRANKFURT', currency='EUR', name='Newmont Corporation'),
+    dict(symbol='NEM', exchange='NYSE', currency='USD', name='Newmont Corporation'),
+)
 
 # Historical identities remain usable for the ledger after a delisting. These
 # mappings do not assert that a current quote exists and never supply a price.

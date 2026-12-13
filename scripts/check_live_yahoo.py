@@ -10,7 +10,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'portfolio' / 'app'
 from provider import fetch_quote, error_details
 from storage import Store
 
-LISTINGS = (('MNST', 'NASDAQ', 'USD'), ('RYA.IR', 'DUBLIN', 'EUR'), ('NEM.DE', 'XETRA', 'EUR'))
+LISTINGS = (
+    ('MNST', 'NASDAQ', 'USD'),
+    ('RYA.IR', 'DUBLIN', 'EUR'),
+    ('NMM.DE', 'XETRA', 'EUR'),
+    ('NMM', 'FRANKFURT', 'EUR'),
+    ('NEM', 'NYSE', 'USD'),
+)
 
 
 def main():

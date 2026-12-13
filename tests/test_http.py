@@ -145,9 +145,21 @@ class HttpTests(unittest.TestCase):
         self.assertEqual(json.loads(body)['results'], [dublin, ads])
         resolve.assert_called_once_with('RYA.IR', store=self.module.store)
 
+    def test_newmont_alias_and_isin_offer_only_the_verified_share_listings(self):
+        for query in ('nem1', 'US6516391066'):
+            with self.subTest(query=query), patch('web.search_stocks') as search:
+                status, body, _ = self.request('GET', '/api/search?q=' + query)
+                self.assertEqual(status, 200)
+                rows = json.loads(body)['results']
+                self.assertEqual(
+                    [(row['symbol'], row['exchange'], row['currency']) for row in rows],
+                    [('NMM.DE', 'XETRA', 'EUR'), ('NMM.F', 'FRANKFURT', 'EUR'), ('NEM', 'NYSE', 'USD')],
+                )
+                search.assert_not_called()
+
     def test_unverified_ticker_reports_how_to_find_the_listing(self):
         with patch('web.search_stocks', return_value=[]), patch('web.resolve_listing') as resolve:
-            status, body, _ = self.request('GET', '/api/search?q=NEM1')
+            status, body, _ = self.request('GET', '/api/search?q=ZZUNKNOWN')
         self.assertEqual(status, 200)
         self.assertEqual(json.loads(body)['results'], [])
         self.assertIn('ISIN', json.loads(body)['hint'])
