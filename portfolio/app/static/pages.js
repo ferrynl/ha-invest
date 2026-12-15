@@ -186,7 +186,7 @@ const healthLabels={
 };
 function clearHealthCenter(){
  healthRequest++;securityAuditRequest++;securityCves=null;
- $('security-cve-results').replaceChildren();$('security-certificate').replaceChildren();$('security-cve-filters').hidden=true;
+ $('security-cve-results').replaceChildren();$('security-certificate').replaceChildren();$('security-cve-filters').hidden=true;$('security-export-status').textContent='';
  $('health-technical').replaceChildren();$('health-financial').replaceChildren();$('health-security').replaceChildren();
  $('health-status').textContent='';$('health-summary').textContent='';$('security-center-status').textContent='';$('security-audit-results').replaceChildren();
  $('health-count').hidden=true;$('health-technical-count').textContent='';
@@ -266,6 +266,30 @@ async function loadHealthCenter(){
 }
 $('health-refresh').addEventListener('click',loadHealthCenter);
 $('security-refresh').addEventListener('click',()=>{loadHealthCenter();loadSecurityAudits();});
+$('security-export').addEventListener('click',async()=>{
+ const button=$('security-export');button.disabled=true;
+ try{
+  const results=await Promise.allSettled(['api/health-center','api/security-audits'].map(async path=>{
+   const response=await apiFetch(path);if(!response.ok)throw Error('HTTP '+response.status);return response.json();
+  }));
+  if(accessSession?.user?.role!=='admin')return;
+  const local=results[0].status==='fulfilled'?results[0].value:null;
+  const audit=results[1].status==='fulfilled'?results[1].value:null;
+  const report={schema_version:1,exported_at:new Date().toISOString(),app_version:audit?.version??null,
+   local_checked_at:local?.checked_at??null,
+   local_checks:local?.checks?.filter(item=>healthSecurityKeys.has(item.key)&&item.key!=='security_external_https').map(item=>({key:item.key,status:item.status,detail:item.detail}))??null,
+   certificate:audit?.certificate?{status:audit.certificate.status,tls:audit.certificate.tls??null,expires_at:audit.certificate.expires_at??null,days:audit.certificate.days??null}:null,
+   workflows:audit?.checks?.map(item=>({key:item.key,status:item.status,detail:item.detail,run_id:item.run_id}))??null,
+   cves:audit?.cves?{sha:audit.cves.sha,checked_at:audit.cves.checked_at,raw_count:audit.cves.raw_count,count:audit.cves.count,fixable:audit.cves.fixable,severity:audit.cves.severity,containers:audit.cves.containers,items:audit.cves.items.map(row=>({id:row.id,image:row.image,severity:row.severity,package:row.package,installed:row.installed,fixed:row.fixed,target:row.target}))}:null,
+   completeness:{local:!!local,audits:!!audit,cves:!!audit?.cves,certificate:!!audit?.certificate}};
+  const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));
+  const link=document.createElement('a');link.href=url;link.download='home-invest-security-'+new Date().toISOString().slice(0,10)+'.json';
+  document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  $('security-export-status').textContent=(report.completeness.local&&report.completeness.cves?ui('OK'):ui('Controle onvolledig'));
+ }catch{if(accessSession?.user?.role==='admin')$('security-export-status').textContent=ui('Controle mislukt');}
+ finally{button.disabled=false;}
+});
+
 function renderSecurityCves(){
  const target=$('security-cve-results');target.replaceChildren();
  if(!securityCves)return;
