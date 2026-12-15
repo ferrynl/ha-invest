@@ -51,7 +51,8 @@
     "MEDIUM",
     "LOW",
     "UNKNOWN",
-    "Feedback"
+    "Feedback",
+    "JSON"
   ],
   "js": [
     "#177359",
