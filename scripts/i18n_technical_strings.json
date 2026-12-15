@@ -1,5 +1,6 @@
 {
   "html": [
+    "localhost",
     "API",
     "AccountKey",
     "Flex Query ID",
@@ -37,7 +38,7 @@
     "YTD",
     "configuration.yaml",
     "home_assistant_token",
-    "home_invest_resource: \"http://192.168.1.10:8100/api/ha/state\"\nhome_invest_authorization: \"Bearer VUL_HIER_DEZELFDE_SLEUTEL_IN\"",
+    "home_invest_resource: \"http://homeassistant.local:8100/api/ha/state\"\nhome_invest_authorization: \"Bearer VUL_HIER_DEZELFDE_SLEUTEL_IN\"",
     "rest:",
     "secrets.yaml",
     "GitHub Actions",

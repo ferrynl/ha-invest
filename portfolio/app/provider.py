@@ -184,7 +184,7 @@ def listing(symbol,store=None):
 
 # Resolve internal listing identifiers without changing booked transactions.
 def quote_symbol(symbol,exchange):
-    suffix={'AMSTERDAM':'.AS','BRUSSELS':'.BR','DUBLIN':'.IR','MADRID':'.MC','XETRA':'.DE','PARIS':'.PA','MILAN':'.MI','LONDON':'.L','SWISS':'.SW','TOKYO':'.T','TORONTO':'.TO','ASX':'.AX','HONG KONG':'.HK','COPENHAGEN':'.CO','STOCKHOLM':'.ST'}.get(exchange,'')
+    suffix={'AMSTERDAM':'.AS','BRUSSELS':'.BR','DUBLIN':'.IR','MADRID':'.MC','XETRA':'.DE','FRANKFURT':'.F','PARIS':'.PA','MILAN':'.MI','LONDON':'.L','SWISS':'.SW','TOKYO':'.T','TORONTO':'.TO','ASX':'.AX','HONG KONG':'.HK','COPENHAGEN':'.CO','STOCKHOLM':'.ST'}.get(exchange,'')
     if suffix and symbol.endswith(suffix):return symbol
     if exchange=='HONG KONG':symbol=symbol.lstrip('0').zfill(4)
     if exchange in ('COPENHAGEN','STOCKHOLM'):symbol=symbol.replace('.','-')

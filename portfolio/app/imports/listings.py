@@ -52,6 +52,15 @@ CATALOGUE={
  'IE00BYVTMV98':['EQGB.L'],
 }
 
+# Newmont common shares: live.deutsche-boerse.com/equity/newmont-mining-corp.
+# NEM1 is accepted as a search alias for the user's confirmed Newmont ISIN.
+# These are choices in the search UI. Selecting one still validates chart metadata.
+NEWMONT_SHARE_LISTINGS = (
+    dict(symbol='NMM.DE', exchange='XETRA', currency='EUR', name='Newmont Corporation'),
+    dict(symbol='NMM.F', exchange='FRANKFURT', currency='EUR', name='Newmont Corporation'),
+    dict(symbol='NEM', exchange='NYSE', currency='USD', name='Newmont Corporation'),
+)
+
 # Historical identities remain usable for the ledger after a delisting. These
 # mappings do not assert that a current quote exists and never supply a price.
 # Sources: VanEck product list / merger FAQ; Nasdaq ECA2025-551.

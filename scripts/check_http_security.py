@@ -2,6 +2,20 @@
 import json
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError
+from html.parser import HTMLParser
+
+
+class FormMethods(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.invalid = []
+
+    def handle_starttag(self, tag, attrs):
+        attributes = dict(attrs)
+        if tag == 'form' and (attributes.get('method') or '').lower() not in ('post', 'dialog'):
+            self.invalid.append(attributes.get('id', '(unnamed)'))
+        if (attributes.get('formmethod') or '').lower() == 'get':
+            self.invalid.append(attributes.get('id', '(GET submit override)'))
 
 BASE = 'http://127.0.0.1:18099'
 HEADERS = {'Content-Type': 'application/json', 'X-Portfolio-Request': '1'}
@@ -19,8 +33,11 @@ def request(path, data=None, extra=None):
 
 
 def main():
-    status, headers, _ = request('/')
+    status, headers, body = request('/')
     assert status == 200
+    forms = FormMethods()
+    forms.feed(body.decode('utf-8'))
+    assert not forms.invalid, f'Forms that can submit data in the URL: {forms.invalid}'
     assert headers.get('X-Content-Type-Options') == 'nosniff'
     assert headers.get('Content-Security-Policy')
     assert headers.get('Referrer-Policy')
@@ -44,7 +61,27 @@ def main():
     cookie = headers['Set-Cookie']
     for flag in ('HttpOnly', 'SameSite=Strict', 'Secure'):
         assert flag in cookie, flag
-    assert request('/api/settings', {}, {'Cookie': cookie.split(';', 1)[0]})[0] == 403
+    session_cookie = cookie.split(';', 1)[0]
+    assert request('/api/settings', {}, {'Cookie': session_cookie})[0] == 403
+    origin = 'https://another-origin.invalid'
+    form = Request(BASE + '/api/settings', data=b'refresh_minutes=5', headers={
+        'Cookie': session_cookie, 'Origin': origin,
+        'Content-Type': 'application/x-www-form-urlencoded',
+    })
+    try:
+        with urlopen(form, timeout=15):
+            raise AssertionError('Cross-origin form was accepted')
+    except HTTPError as error:
+        assert error.code == 403
+    preflight = Request(BASE + '/api/settings', method='OPTIONS', headers={
+        'Origin': origin, 'Access-Control-Request-Method': 'POST',
+        'Access-Control-Request-Headers': 'X-Portfolio-Request',
+    })
+    try:
+        with urlopen(preflight, timeout=15) as result:
+            assert not result.headers.get('Access-Control-Allow-Origin')
+    except HTTPError as error:
+        assert not error.headers.get('Access-Control-Allow-Origin')
     print('HTTP authentication, private files, CSRF, headers and cookies passed')
 
 

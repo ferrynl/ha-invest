@@ -52,7 +52,7 @@ jobs:
         run: |
           mkdir -p zap-report
           chmod 777 zap-report
-          docker run --rm --network security-test -v "$PWD/zap-report:/zap/wrk" ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t http://security-app:8099/ -J zap.json -r zap.html
+          docker run --rm --network security-test -v "$PWD/zap-report:/zap/wrk" -v "$PWD/.github/zap-baseline.conf:/zap/policies/home-invest.conf:ro" ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t http://security-app:8099/ -c /zap/policies/home-invest.conf -J zap.json -r zap.html
       - uses: actions/upload-artifact@v4
         if: always()
         with:

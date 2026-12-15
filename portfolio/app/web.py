@@ -22,7 +22,7 @@ from i18n import localize,LANGUAGES,EXTRA_LANGUAGES,browser_catalog
 from updates import check_updates
 from feedback_client import overview as feedback_overview,connect as feedback_connect,enqueue as feedback_enqueue
 from imports import ADAPTERS
-from imports.listings import BROKER_LISTINGS
+from imports.listings import BROKER_LISTINGS, NEWMONT_SHARE_LISTINGS
 from imports.service import preview as import_preview,open_preview
 from imports.partial import commit_partial,list_issues,resolve_issue,retry_pending
 from imports.matching import resolve_instrument
@@ -477,6 +477,8 @@ def make_handler(store,auth,cache,status,interval,refresh_lock,refresh_requested
                 query=parse_qs(urlsplit(self.path).query).get('q',[''])[0].strip()
                 if not 2<=len(query)<=80:return self.respond({'error':'Typ minimaal twee en maximaal 80 tekens.'},400)
                 ticker=query.upper()
+                if ticker in ('NEM1', 'US6516391066'):
+                    return self.respond({'results': NEWMONT_SHARE_LISTINGS})
                 with store.read() as db:
                     rows = db.execute(
                         """SELECT symbol, exchange, currency, MAX(name) AS name
@@ -509,7 +511,24 @@ def make_handler(store,auth,cache,status,interval,refresh_lock,refresh_requested
                         if key not in seen:
                             seen.add(key)
                             results.append(row)
-                results.sort(key=lambda row: row['symbol'].upper() != ticker)
+                # Yahoo's search index can omit an exact ticker that its chart API knows.
+                direct_symbol = {'MNST': 'MNST', 'RYA': 'RYA.IR'}.get(ticker)
+                if direct_symbol is None and re.fullmatch(r'[A-Z0-9-]{1,15}\.[A-Z]{1,3}', ticker):
+                    direct_symbol = ticker
+                if direct_symbol and not any(
+                    row['symbol'].upper() == direct_symbol or
+                    quote_symbol(row['symbol'].upper(), row['exchange']) == direct_symbol
+                    for row in results
+                ):
+                    try:
+                        resolved = resolve_listing(direct_symbol,store=store)
+                    except (ValueError, KeyError, IndexError, TypeError):
+                        pass
+                    except Exception:
+                        failed = True
+                    else:
+                        results.append(resolved)
+                results.sort(key=lambda row: row['symbol'].upper() not in (ticker, direct_symbol))
                 if failed and not results:
                     return self.respond({'error':'Zoeken bij Yahoo lukt nu niet. Probeer het opnieuw.'},502)
                 return self.respond({'results':results})

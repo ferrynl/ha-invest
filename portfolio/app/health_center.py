@@ -114,7 +114,7 @@ def financial_checks(state, fx, pending, today=None):
         elif not row.get("quote_paused"):
             try:
                 if (today - date.fromisoformat(quote["quoted_at"][:10])).days > 7:
-                    issues["stale_quotes"].append(name)
+                    issues["stale_quotes"].append(f"{name} · {quote['quoted_at']} · {quote.get('source') or 'Onbekend'}")
             except (ValueError, KeyError, TypeError):
                 issues["stale_quotes"].append(name)
         underlying, _ = unit(row["currency"])

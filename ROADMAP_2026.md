@@ -114,3 +114,9 @@ Lees dit document; bekijk actuele GitHub-issues, PRs, checks en release-status; 
 - Fase 13: #27, koersbron, beurs, timestamp en fallback voor MNST/RYA/NEM1; geen stille koerscorrectie.
 - Fase 15: release blokkeren zolang bovenstaande P0-criteria niet bewezen zijn.
 - Website/SEO: #30/#31, afzonderlijke site, NL/EN, fictieve demo, linkcontrole en sitemap.
+
+## Uitvoering fase 13 en 14 (13 december 2026)
+
+- Fase 13: de live koerscheck verifieerde Monster Beverage op Nasdaq, Ryanair in Dublin en Newmont (ISIN US6516391066) op Xetra, Frankfurt en NYSE. Zoeken op NEM1 of de bevestigde ISIN toont de drie Newmont-noteringen ter keuze. De API controleert symbool, beurs en koersvaluta bij selectie. Op de aandeelpagina verschijnt de bron bij het oorspronkelijke koersmoment. [Live koerscheck](https://github.com/ferrynl/ha-invest/actions/runs/49132395450)
+- Fase 14: de kandidaat gebruikt POST-formulieren en controleert sessiecookies, toegangsbeperking en CSRF via HTTP-tests. ZAP houdt gevoelige URL-parameters en beïnvloedbare HTML-attributen blokkerend. [Kandidaat en checks](https://github.com/ferrynl/ha-invest/pull/90)
+- Open voor fase 14: het definitieve resultaat van de securityaudit en Supervisor-acceptatie, praktijkacceptatie van toegang op de eigen HA-installatie en de 72-uursduurtest op een blijvend draaiende kandidaat.
