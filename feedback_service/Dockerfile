@@ -1,4 +1,4 @@
-FROM python:3.13-alpine
+FROM python:3.15-alpine
 RUN apk upgrade --no-cache && apk add --no-cache libstdc++ libgcc
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PORT=8080 FEEDBACK_DATABASE=/data/relay.sqlite3
 WORKDIR /app
