@@ -33,7 +33,10 @@ jobs:
           COMPONENT: ${{ matrix.component }}
         run: |
           python -m pip install pip-audit==2.10.1
-          pip-audit -r "$COMPONENT/requirements.txt" --format json --output dependency-audit.json
+          rm -f dependency-audit.json
+          audit_status=0
+          pip-audit -r "$COMPONENT/requirements.txt" --format json --output dependency-audit.json || audit_status=$?
+          python scripts/check_dependency_audit.py "$COMPONENT" "$audit_status" dependency-audit.json
       - name: Display audit evidence
         if: always()
         run: cat dependency-audit.json
@@ -275,6 +278,7 @@ jobs:
           ARCH: ${{ matrix.arch }}
         run: |
           set -euo pipefail
+          python scripts/check_dependency_audit.py --publication
           image="ghcr.io/ferrynl/home-invest-${ARCH}:${APP_VERSION}"
           if gh release view "v$APP_VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "Existing stable release; no image overwrite."
@@ -314,6 +318,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          python scripts/check_dependency_audit.py --publication
           if gh release view "v$APP_VERSION" >/dev/null 2>&1; then
             echo "Release v$APP_VERSION already exists."
           else
