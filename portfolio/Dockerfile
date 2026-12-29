@@ -1,4 +1,4 @@
-FROM python:3.13-alpine
+FROM python:3.15-alpine
 RUN apk upgrade --no-cache && apk add --no-cache libstdc++ libgcc
 LABEL org.opencontainers.image.source="https://github.com/ferrynl/ha-invest"
 WORKDIR /app
