@@ -19,6 +19,17 @@ class FakeGitHub:
     def create(self,job):self.count+=1;return {'number':42}
 fake=FakeGitHub();entry.github_client=lambda:fake
 errors=[]
+ready=threading.Event()
+original_signal=signal.signal
+
+def register_signal(signum, handler):
+    previous=original_signal(signum,handler)
+    if signum==signal.SIGINT:
+        ready.set()
+    return previous
+
+# Do not send SIGTERM until the service has installed its shutdown handlers.
+signal.signal=register_signal
 def request(path,data=None,authorized=False):
     conn=http.client.HTTPConnection('127.0.0.1',8080,timeout=2)
     try:
@@ -29,6 +40,8 @@ def request(path,data=None,authorized=False):
     finally:conn.close()
 def checks():
     try:
+        if not ready.wait(15):
+            raise RuntimeError('Feedback service did not install shutdown handlers')
         for _ in range(30):
             try:
                 if request('/health')[0]==200:break
@@ -47,10 +60,20 @@ def checks():
         identity=store.authenticate(credential);store.revoke(identity)
         assert request('/v1/submissions',authorized=True)[0]==401
         print('Container smoke passed: non-root, writable data, startup, health, activation, idempotent submission, worker, revocation and graceful shutdown.',flush=True)
-    except Exception as error:errors.append(error)
-    finally:os.kill(os.getpid(),signal.SIGTERM)
+    except Exception as error:
+        errors.append(error)
+        import traceback
+        traceback.print_exc()
+    finally:
+        if ready.is_set():
+            os.kill(os.getpid(),signal.SIGTERM)
+        else:
+            os._exit(1)
 threading.Thread(target=checks,daemon=True).start()
 import sys
 sys.argv=['feedback_service','serve']
-entry.main()
+try:
+    entry.main()
+finally:
+    signal.signal=original_signal
 if errors:raise errors[0]

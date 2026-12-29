@@ -15,7 +15,6 @@ function ui(source,parameters={}){
  return translated.replace(/\{(\w+)\}/g,(match,name)=>Object.hasOwn(parameters,name)?String(parameters[name]):match);
 }
 globalThis.HomeInvestTranslate=ui;
-// Capture only original interface markup. Never traverse user/provider data added later.
 const languageMarkup=[];
 const languageWalker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
 while(languageWalker.nextNode()){

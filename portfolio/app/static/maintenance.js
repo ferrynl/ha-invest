@@ -1,4 +1,3 @@
-/* Housekeeping is explicit, previewed and protected by admin/CSRF on the server. */
 let cleanupReview=null,cleanupGeneration=0,cleanupBusy=false;
 function resetCleanupReview(){cleanupGeneration++;cleanupReview=null;$('cleanup-review').replaceChildren();$('cleanup-submit').disabled=true;}
 function cleanupOptions(){return Object.fromEntries(['caches','quotes','backups','compact'].map(key=>[key,$('cleanup-form').elements.namedItem(key).checked]));}

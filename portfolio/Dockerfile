@@ -1,7 +1,10 @@
-FROM python:3.13-slim-bookworm
+FROM python:3.13-alpine
+RUN apk upgrade --no-cache && apk add --no-cache libstdc++ libgcc
+LABEL org.opencontainers.image.source="https://github.com/ferrynl/ha-invest"
 WORKDIR /app
 COPY requirements.txt /app/requirements.txt
-RUN pip install --no-cache-dir -r requirements.txt
+RUN apk add --no-cache --virtual .build-deps build-base cmake ninja linux-headers rust cargo openssl-dev libffi-dev && \
+    pip install --no-cache-dir -r requirements.txt && apk del .build-deps
 RUN python -c "import duckdb; duckdb.connect().execute('INSTALL httpfs')"
 COPY app/ /app/
 ENV DATA_DIR=/data PYTHONUNBUFFERED=1

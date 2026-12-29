@@ -6,8 +6,7 @@ function clearPerformance(){performanceGeneration++;performanceRequest?.cancel()
 async function loadPerformance(key){
  const generation=++performanceGeneration;
  performanceRequest=reportRequest('api/reports/performance?account_id='+encodeURIComponent(currentBroker)+'&currency='+encodeURIComponent($('report-currency').value),60000);
- // All figures come from this one server snapshot. A quote update since the
- // selector list loaded does not invalidate a complete report response.
+ // A quote refresh does not invalidate a complete report response.
  try{const data=await performanceRequest.promise;if(generation!==performanceGeneration||key!==reportHistoryScope()||!accessSession?.user)return;performanceData=data;}
  catch(error){if(generation===performanceGeneration){performanceError=true;performanceErrorDetails=['report_timeout','report_server'].includes(error.code)?error.message:ui('Controleer de verbinding en probeer opnieuw.');}}
  finally{if(generation===performanceGeneration){performanceRequest=null;if(state&&reportType==='performance')renderReports();}}

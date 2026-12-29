@@ -1,12 +1,13 @@
 name: Home Invest
 url: https://github.com/ferrynl/ha-invest
-version: "0.70.49"
+version: "0.70.63"
 slug: aandelen_dashboard
 description: >-
   Volg je beleggingen, rendement en dividend op één plek. Importeer transacties
   van meerdere brokers en bekijk je posities, koershistorie en dividendkalender.
   Je portefeuille wordt lokaal opgeslagen in Home Assistant.
 arch: [amd64, aarch64]
+image: ghcr.io/ferrynl/home-invest-{arch}
 startup: application
 boot: auto
 init: true

@@ -1,5 +1,6 @@
 """Password hashing, expiring server-side sessions and account administration."""
 from i18n import LANGUAGES
+from diagnostics import record
 import hashlib
 import hmac
 import secrets
@@ -80,6 +81,7 @@ class Auth:
             valid=verify_password(password,row['password_hash'] if row else self.dummy)
             if not valid or not row or not row['active']:
                 for k in keys:self.failures.setdefault(k,[]).append(now)
+                record(self.store, 'WARNING', 'security', 'login_failed', 'Authentication failed')
                 raise ValueError('Gebruikersnaam of wachtwoord onjuist.')
             self.failures.pop(('name',username),None)
             return row

@@ -56,3 +56,37 @@ class HealthCenterTests(unittest.TestCase):
             self.assertEqual(checks["duplicate_trades"]["detail"], "1")
             self.assertEqual(checks["missing_fx"]["status"], "ok")
             self.assertEqual(store.state()["purchases"], before)
+
+    def test_pence_uses_gbp_reference_and_preserves_return_warnings(self):
+        from health_center import financial_checks
+        symbols = ("MSFT.L", "AV.L", "LGEN.L", "TW.L", "HSBA.L", "III.L")
+        state = {"positions": [
+            dict(symbol=symbol, exchange="LONDON", currency="GBX", account_id=2,
+                 quantity="1", cost="100", value="1000" if symbol == "MSFT.L" else "100")
+            for symbol in symbols
+        ], "purchases": [], "dividends": []}
+        checks = {r["key"]: r for r in financial_checks(state, {"GBP"}, 1)}
+        self.assertEqual(checks["missing_fx"]["detail"], "0")
+        self.assertEqual(checks["unusual_returns"]["detail"], "1")
+        self.assertIn("+900.00%", checks["unusual_returns"]["examples"][0])
+        self.assertEqual(checks["pending_mappings"]["detail"], "1")
+        checks = {r["key"]: r for r in financial_checks(state, set(), 1)}
+        self.assertEqual(checks["missing_fx"]["detail"], "6")
+
+    def test_security_checks_report_observed_state(self):
+        import secrets
+        with tempfile.TemporaryDirectory() as folder:
+            store = Store(folder)
+            auth = Auth(store)
+            password = secrets.token_urlsafe(32)
+            auth.enable("securityowner", password)
+            auth.login("securityowner", password, "test-peer")
+            with self.assertRaises(ValueError):
+                auth.login("securityowner", "invalid", "test-peer")
+            store.path.chmod(0o600)
+            checks = {item["key"]: item for item in snapshot(store, auth)["checks"]}
+            self.assertEqual(checks["security_admins"]["detail"], "1")
+            self.assertEqual(checks["security_sessions"]["detail"], "1")
+            self.assertEqual(checks["security_login_failures"]["detail"], "1")
+            self.assertEqual(checks["security_database_permissions"]["status"], "ok")
+            self.assertEqual(checks["security_external_https"]["status"], "unknown")

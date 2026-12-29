@@ -1,4 +1,3 @@
-/* Monitoring runs only while this admin page is visible. */
 let resourceTimer=null,resourceBusy=false,resourceSnapshot=null;
 function resourceBytes(value){
  if(value===null||value===undefined)return ui('Niet beschikbaar');

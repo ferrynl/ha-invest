@@ -1,3 +1,81 @@
+## 0.70.63
+
+- Verbeter exacte ticker- en beursselectie en koerscontroles voor MNST, RYA en Newmont; toon de koersbron bij het oorspronkelijke koersmoment.
+- Versterk formulier-, CSRF- en HTTP-beveiligingscontroles en de Supervisor-installatie-, upgrade-, back-up- en rollbacktest.
+- Actualiseer GitHub Actions naar ondersteunde, vastgepinde releases; controleer Actions dagelijks via Dependabot.
+- Voer portfolio- en feedback-afhankelijkheidsaudits onafhankelijk uit en bewaar volledige auditrapporten; regressietests en containerscans draaien ook bij een dependencyfinding.
+- Tijdelijke risicoacceptatie: uitsluitend Pillow 13.0.0 (CVE-2026-137940, #96) voor deze release tot 3 januari 2027, 00:00 Nederlandse tijd. De CVE blijft zichtbaar in de auditrapporten; alle overige securitygates blijven actief. De afzonderlijke Pillow-update is gepland voor 0.70.64.
+
+## 0.70.62
+
+- Publiceer vooraf gebouwde en geteste AMD64- en ARM64-images via GHCR; Home Assistant downloadt de image in plaats van lokaal te compileren.
+- Migreer de portfolio- en Feedback-containers naar Alpine Linux om de systeemafhankelijkheden en het aanvalsoppervlak te verminderen.
+- Behoud de bestaande financiële, database-, beveiligings- en opstarttests; verbeter de begrensde Feedback-smoke-test en signaalafhandeling.
+- Actualiseer Trivy naar 0.77.0, controleer de pakketdekking van beide scans en behoud de bestaande beveiligingsgates. Nul bevindingen is geen garantie dat er geen kwetsbaarheden bestaan.
+
+## 0.70.61
+
+- Gebruik de gedeelde Security Center-kern voor CVE-normalisatie en het auditrapport.
+- Behoud de bestaande beveiligingscontroles; de centrale interface is nog in ontwikkeling.
+
+## 0.70.60
+
+- Bouw beide containers opnieuw met actuele basisimages en beveiligingsupdates, zonder Docker-buildcache.
+- Verwijder uitsluitend optionele ongebruikte systeempakketten wanneer APT bevestigt dat geen andere pakketten worden verwijderd.
+- Toon exacte CVE-totalen en hoog/kritieke pakketten in de CI-log voor vergelijking; bestaande beveiligingsgates blijven actief.
+
+## 0.70.59
+
+- Migreer de portfolio-container naar Debian 13 en installeer beschikbare beveiligingsupdates; controleer minimale herstelde versies voor zlib en SQLite.
+- Groepeer CVE-meldingen per uniek nummer en vermeld per getroffen pakket of een herstelversie bekend is.
+
+## 0.70.58
+
+- Toon het externe HTTPS-certificaat eenmaal, met leesbare verloopdatum.
+- Ontdubbel CVE-bevindingen per container, pakket en versie; behoud alle bevindingen en voeg filters op ernst, container, zoekterm en beschikbare patch toe.
+
+## 0.70.57
+
+- Geef Security Center een eigen menu-item en pagina met schildicoon, lokale controles en vernieuwknop.
+- Voeg directe links toe naar GitHub-scans voor CodeQL, Trivy, pip-audit, Gitleaks, OWASP ZAP, SBOM en passkeys. Externe resultaten worden nog niet automatisch in de app geïmporteerd.
+
+## 0.70.56
+
+- Voeg een afzonderlijke Security Center-sectie toe aan het Health Center, met controle van beheerders, sessies, mislukte inlogpogingen en databasebestandsrechten.
+- Voeg dagelijkse beveiligingsaudits toe met Gitleaks, OWASP ZAP, SBOM en bestaande CVE-controles.
+- Externe HTTPS-certificaatstatus blijft onbekend totdat deze daadwerkelijk is gecontroleerd.
+
+## 0.70.55
+
+- Controleer Britse pence (GBX) in het Health Center via de onderliggende GBP-wisselkoers; voorkom onterechte ontbrekende-valutameldingen.
+- Toon bij afwijkende rendementen het percentage, de kostprijs en de actuele waarde voor onderzoek zonder financiële boekingen te wijzigen.
+
+## 0.70.54
+
+- Beveiligingsupdate voor zlib1g (CVE-2026-85091); de Docker-build vereist de gerepareerde Debian-versie.
+- Voeg een afzonderlijke live Yahoo Finance-controle toe voor MNST, RYA.IR en NEM.DE.
+
+## 0.70.53
+
+- Bereken maandrendementen voor Londen en pence-noteringen uit dagelijkse slotkoersen. Dit corrigeert de extreme uitschieters bij III.L.
+- Toon het jaarrendement direct na het jaartal. Voor het lopende jaar telt de meest recente beschikbare koers mee.
+
+## 0.70.52
+
+- Zoek aandelen makkelijker op mobiel en toon exacte tickers boven alternatieve noteringen.
+- Onthoud de brokerkeuze, het transactietype, de transactiedatum en het rapportjaar na herladen in dezelfde browsertab.
+
+## 0.70.51
+
+- Maak het mobiele menu makkelijker te bedienen met een groter aanraakvlak en zichtbare toetsenbordfocus. Verplaats de focus naar het menu bij openen, terug naar de knop bij sluiten en naar de pagina-inhoud na navigatie.
+
+## 0.70.50
+
+- Lees bij het openen van een brokerdashboard alleen de transacties en dividenden van dat brokeraccount. SQLite-indexen versnellen deze selectie en de controle bij verkopen.
+- Laat SQLite dashboardgegevens lezen terwijl een andere verbinding een boeking opslaat. De migratie maakt vooraf een databaseback-up.
+- Behoud geldige dashboards in de cache als een koersronde niets wijzigt. Verklein de compressietijd voor grotere dashboardantwoorden.
+- Controleer financiële regressies en dashboardprestaties op 10.000 fictieve transacties in het release-image.
+
 ## 0.70.49
 
 - Toon zes kalenderjaren aan maandrendementen als rood-groene heatmap op iedere aandeelpagina met een eigen notering. Markeer de lopende maand en laat ontbrekende maanden leeg.

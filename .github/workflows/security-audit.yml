@@ -1,0 +1,68 @@
+name: Security audit
+on:
+  schedule:
+    - cron: '41 4 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Scan Git history for secrets
+        run: docker run --rm -v "$PWD:/repo:ro" ghcr.io/gitleaks/gitleaks:v8.24.3 git /repo --redact=100 --no-banner
+      - name: Scan source for insecure patterns
+        run: |
+          docker run --rm -v "$PWD:/src:ro" -w /src semgrep/semgrep semgrep scan --config p/python --config p/javascript --config p/owasp-top-ten --severity ERROR --error --metrics off portfolio/app feedback_service
+      - name: Build isolated test application
+        run: docker build portfolio -t home-invest-security:test
+      - name: Generate SBOM
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: 'v0.77.0'
+          image-ref: home-invest-security:test
+          scanners: vuln
+          format: cyclonedx
+          output: home-invest-sbom.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: home-invest-sbom
+          path: home-invest-sbom.json
+          retention-days: 30
+      - name: Start disposable application
+        run: |
+          docker network create security-test
+          docker run -d --name security-app --network security-test -p 127.0.0.1:18099:8099 home-invest-security:test
+          for n in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:18099/ >/dev/null; then exit 0; fi
+            sleep 2
+          done
+          exit 1
+      - name: HTTP security acceptance
+        run: python scripts/check_http_security.py
+      - name: OWASP ZAP passive baseline on disposable app only
+        run: |
+          mkdir -p zap-report
+          chmod 777 zap-report
+          docker run --rm --network security-test -v "$PWD/zap-report:/zap/wrk" -v "$PWD/.github/zap-baseline.conf:/zap/policies/home-invest.conf:ro" ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t http://security-app:8099/ -c /zap/policies/home-invest.conf -J zap.json -r zap.html
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: zap-baseline
+          path: zap-report/
+          retention-days: 30
+      - name: Cleanup
+        if: always()
+        run: |
+          docker rm -f security-app || true
+          docker network rm security-test || true

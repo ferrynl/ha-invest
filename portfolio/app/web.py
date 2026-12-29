@@ -22,7 +22,7 @@ from i18n import localize,LANGUAGES,EXTRA_LANGUAGES,browser_catalog
 from updates import check_updates
 from feedback_client import overview as feedback_overview,connect as feedback_connect,enqueue as feedback_enqueue
 from imports import ADAPTERS
-from imports.listings import BROKER_LISTINGS
+from imports.listings import BROKER_LISTINGS, NEWMONT_SHARE_LISTINGS
 from imports.service import preview as import_preview,open_preview
 from imports.partial import commit_partial,list_issues,resolve_issue,retry_pending
 from imports.matching import resolve_instrument
@@ -84,6 +84,11 @@ def make_handler(store,auth,cache,status,interval,refresh_lock,refresh_requested
     assets['/country-map.js']=('country-map.js','text/javascript; charset=utf-8')
     class Handler(BaseHTTPRequestHandler):
         timeout = 15
+        server_version = 'HomeInvest'
+        sys_version = ''
+
+        def version_string(self):
+            return self.server_version
 
         def log_message(self,*_):pass
         def token(self):
@@ -103,7 +108,7 @@ def make_handler(store,auth,cache,status,interval,refresh_lock,refresh_requested
                 content=json.dumps(localize(content,language),separators=(',',':')).encode()
             compressible=public or vary_cookie or (self.command=='GET' and kind=='application/json' and urlsplit(self.path).path not in ('/api/session','/api/users'))
             compressed=compressible and 'gzip' in [part.strip().lower() for part in self.headers.get('Accept-Encoding','').split(',')]
-            if compressed:content=gzip.compress(content,mtime=0)
+            if compressed:content=gzip.compress(content,compresslevel=4,mtime=0)
             digest='"'+hashlib.sha256(content).hexdigest()+'"' if etag else None
             if digest and self.headers.get('If-None-Match')==digest:code=304;content=b''
             self.send_response(code)
@@ -113,7 +118,9 @@ def make_handler(store,auth,cache,status,interval,refresh_lock,refresh_requested
             if compressed:self.send_header('Content-Encoding','gzip')
             self.send_header('X-Content-Type-Options','nosniff')
             self.send_header('Referrer-Policy','same-origin')
-            self.send_header('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'")
+            self.send_header('X-Frame-Options','SAMEORIGIN')
+            self.send_header('Permissions-Policy','camera=(), microphone=(), geolocation=()')
+            self.send_header('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'")
             if digest:self.send_header('ETag',digest)
             if filename:self.send_header('Content-Disposition',f'attachment; filename="{filename}"')
             if cookie:self.send_header('Set-Cookie',cookie)
@@ -155,7 +162,7 @@ def make_handler(store,auth,cache,status,interval,refresh_lock,refresh_requested
             if path=='/api/passkeys':
                 try:return self.respond(passkeys.list_keys(store,user)) if self.allowed(user) else None
                 except ValueError as error:return self.respond({'error':str(error)},400)
-            if not self.allowed(user,admin=path.startswith('/api/accounts/') or path.startswith('/api/portfolio/') or path=='/api/charges/export' or path in ('/api/home-assistant','/api/users','/api/backup','/api/export','/api/imports','/api/imports/mappings','/api/imports/issues','/api/logs','/api/resource-stats','/api/health-center')):return
+            if not self.allowed(user,admin=path.startswith('/api/accounts/') or path.startswith('/api/portfolio/') or path=='/api/charges/export' or path in ('/api/home-assistant','/api/users','/api/backup','/api/export','/api/imports','/api/imports/mappings','/api/imports/issues','/api/logs','/api/resource-stats','/api/health-center','/api/security-audits')):return
             if path=='/api/company-logo':
                 query=parse_qs(urlsplit(self.path).query)
                 image=logos.get(query.get('group',[''])[0],query.get('domain',[''])[0])
@@ -409,6 +416,9 @@ def make_handler(store,auth,cache,status,interval,refresh_lock,refresh_requested
                     key='home-selected-history:'+json.dumps([account,combined,selections],separators=(',',':'))
                     return self.respond(cache.derived(key,selected_histories),etag=True)
                 except (ValueError,TypeError,KeyError):return self.respond({'error':'Kies één tot zes bestaande posities in dit brokeraccount.'},400)
+            if path=='/api/security-audits':
+                from security_audits import report
+                return self.respond(report())
             if path=='/api/health-center':
                 from health_center import snapshot
                 return self.respond(snapshot(store,auth))
@@ -467,7 +477,9 @@ def make_handler(store,auth,cache,status,interval,refresh_lock,refresh_requested
                 query=parse_qs(urlsplit(self.path).query).get('q',[''])[0].strip()
                 if not 2<=len(query)<=80:return self.respond({'error':'Typ minimaal twee en maximaal 80 tekens.'},400)
                 ticker=query.upper()
-                with store.connect() as db:
+                if ticker in ('NEM1', 'US6516391066'):
+                    return self.respond({'results': NEWMONT_SHARE_LISTINGS})
+                with store.read() as db:
                     rows = db.execute(
                         """SELECT symbol, exchange, currency, MAX(name) AS name
                            FROM purchases WHERE symbol = ? COLLATE NOCASE
@@ -483,7 +495,7 @@ def make_handler(store,auth,cache,status,interval,refresh_lock,refresh_requested
                 if re.fullmatch(r'[A-Z0-9-]{2,12}',ticker) and not any(
                     row['exchange']=='AMSTERDAM' for row in results
                 ):
-                    queries.insert(0,amsterdam)
+                    queries.append(amsterdam)
                 failed=False
                 seen={(row['symbol'].upper(),row['exchange']) for row in results}
                 for term in queries:
@@ -499,6 +511,24 @@ def make_handler(store,auth,cache,status,interval,refresh_lock,refresh_requested
                         if key not in seen:
                             seen.add(key)
                             results.append(row)
+                # Yahoo's search index can omit an exact ticker that its chart API knows.
+                direct_symbol = {'MNST': 'MNST', 'RYA': 'RYA.IR'}.get(ticker)
+                if direct_symbol is None and re.fullmatch(r'[A-Z0-9-]{1,15}\.[A-Z]{1,3}', ticker):
+                    direct_symbol = ticker
+                if direct_symbol and not any(
+                    row['symbol'].upper() == direct_symbol or
+                    quote_symbol(row['symbol'].upper(), row['exchange']) == direct_symbol
+                    for row in results
+                ):
+                    try:
+                        resolved = resolve_listing(direct_symbol,store=store)
+                    except (ValueError, KeyError, IndexError, TypeError):
+                        pass
+                    except Exception:
+                        failed = True
+                    else:
+                        results.append(resolved)
+                results.sort(key=lambda row: row['symbol'].upper() not in (ticker, direct_symbol))
                 if failed and not results:
                     return self.respond({'error':'Zoeken bij Yahoo lukt nu niet. Probeer het opnieuw.'},502)
                 return self.respond({'results':results})
