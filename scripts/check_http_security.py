@@ -52,9 +52,11 @@ def main():
     for path in ('/api/state', '/api/users', '/api/backup', '/api/export',
                  '/api/logs', '/api/health-center'):
         assert request(path)[0] == 401, path
-    for path in ('/portfolio.sqlite3', '/data/portfolio.sqlite3', '/backups/'):
+    for path in ('/portfolio.sqlite3', '/data/portfolio.sqlite3', '/data/', '/backups/'):
         status, _, body = request(path)
-        assert status in (401, 403, 404) and not body.startswith(b'SQLite format 3'), path
+        assert status in (401, 403, 404), path
+        assert not body.startswith(b'SQLite format 3'), path
+        assert b'index of /' not in body.lower(), path
     status, headers, _ = request('/api/auth/login', {'username': 'securityadmin', 'password': password},
                                  {'X-Forwarded-Proto': 'https'})
     assert status == 200, status
