@@ -1,3 +1,11 @@
+## 0.70.63
+
+- Verbeter exacte ticker- en beursselectie en koerscontroles voor MNST, RYA en Newmont; toon de koersbron bij het oorspronkelijke koersmoment.
+- Versterk formulier-, CSRF- en HTTP-beveiligingscontroles en de Supervisor-installatie-, upgrade-, back-up- en rollbacktest.
+- Actualiseer GitHub Actions naar ondersteunde, vastgepinde releases; controleer Actions dagelijks via Dependabot.
+- Voer portfolio- en feedback-afhankelijkheidsaudits onafhankelijk uit en bewaar volledige auditrapporten; regressietests en containerscans draaien ook bij een dependencyfinding.
+- Tijdelijke risicoacceptatie: uitsluitend Pillow 13.0.0 (CVE-2026-137940, #96) voor deze release tot 3 januari 2027, 00:00 Nederlandse tijd. De CVE blijft zichtbaar in de auditrapporten; alle overige securitygates blijven actief. De afzonderlijke Pillow-update is gepland voor 0.70.64.
+
 ## 0.70.62
 
 - Publiceer vooraf gebouwde en geteste AMD64- en ARM64-images via GHCR; Home Assistant downloadt de image in plaats van lokaal te compileren.
